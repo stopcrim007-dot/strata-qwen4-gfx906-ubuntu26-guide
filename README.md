@@ -1,8 +1,8 @@
 **English** | [Русский](README.ru.md)
 
-# Local AI Station on 2× AMD Radeon Pro VII (`gfx906`) + Ubuntu 26.04: Qwen4-35B-A3B, Native MTP, GPU Vision
+# Local AI Station on 2× AMD Radeon Instinct MI50 16 GB (`gfx906`, flashed BIOS) + Ubuntu 26.04: Qwen4-35B-A3B, Native MTP, GPU Vision
 
-A practical runbook for running the **Strata** stack (custom `gfx906` build) with the **Qwen4-35B-A3B (UD-Q4_K_XL)** model, a **native MTP drafter**, a **GPU vision encoder**, **Strata Manager**, **Hermes Agent** and **Hermes Desktop** on a dual AMD Radeon Pro VII (`gfx906` / Vega 20) rig under Ubuntu 26.04.
+A practical runbook for running the **Strata** stack (custom `gfx906` build) with the **Qwen4-35B-A3B (UD-Q4_K_XL)** model, a **native MTP drafter**, a **GPU vision encoder**, **Strata Manager**, **Hermes Agent** and **Hermes Desktop** on a dual AMD Radeon Instinct MI50 16 GB (`gfx906` / Vega 20, flashed BIOS, 190 W limit) rig under Ubuntu 26.04.
 
 > **Verified on real hardware:** December 5, 2026. 150 generations recorded in Strata Manager telemetry: decode P50 **63.0** / P95 **85.2** tok/s, context **131,072**, 100% of experts resident in VRAM (zero PCIe swap).
 
@@ -30,7 +30,7 @@ This repository succeeds the [strata-gfx906-ubuntu26-guide](https://github.com/s
 ## Architecture and hardware
 
 * **Host OS:** Ubuntu 26.04 LTS
-* **Hardware:** 64 GB RAM, 2× AMD Radeon Pro VII (`gfx906` / Vega 20, 16 GB HBM2 each — 32 GB VRAM total)
+* **Hardware:** 2× AMD Radeon Instinct MI50 16 GB (`gfx906` / Vega 20, flashed BIOS, 190 W power limit — 32 GB HBM2 total), Intel Core i7-13700HX (engineering sample) CPU, 64 GB DDR4-2400, MSI PRO B760-P DDR4 II motherboard
 * **Compute stack:** ROCm 6.0.2, isolated inside a Distrobox container running Ubuntu 22.04
 * **Inference stack:** Strata (built from source for `gfx906`) + Strata Manager + Hermes Agent & Hermes Desktop
 
@@ -43,7 +43,7 @@ ROCm 6.0.2 officially requires Ubuntu 22.04, and ready-made Strata releases ship
 
 * **Disk:** ~10 GB for the Ubuntu 22.04 container + ROCm, and **~64 GB** for the new stack (38 GB of downloads + ~24 GB `trunk40` + ~1.5 GB of packs). When migrating from the old guide you can free ~72 GB by deleting `~/ai/Strata-data/models/IQ3_XXS`.
 * **CPU:** x86_64 with AVX2.
-* **GPUs:** 2× AMD Radeon Pro VII / Radeon VII / Instinct MI50/MI60 (`gfx906`).
+* **GPUs:** 2× AMD Radeon Instinct MI50 16 GB (`gfx906`); any Vega 20 card works (`gfx906`): Radeon Pro VII, Radeon VII, Instinct MI50/MI60.
 
 > [!NOTE]
 > All commands below are run **from the root of this repository** (scripts live in `scripts/`, the patch in `patches/`) unless stated otherwise.
