@@ -1,0 +1,509 @@
+**English** | [Русский](README.ru.md)
+
+# Local AI Station on 2× AMD Radeon Pro VII (`gfx906`) + Ubuntu 26.04: Qwen4-35B-A3B, Native MTP, GPU Vision
+
+A practical runbook for running the **Strata** stack (custom `gfx906` build) with the **Qwen4-35B-A3B (UD-Q4_K_XL)** model, a **native MTP drafter**, a **GPU vision encoder**, **Strata Manager**, **Hermes Agent** and **Hermes Desktop** on a dual AMD Radeon Pro VII (`gfx906` / Vega 20) rig under Ubuntu 26.04.
+
+> **Verified on real hardware:** December 5, 2026. 150 generations recorded in Strata Manager telemetry: decode P50 **63.0** / P95 **85.2** tok/s, context **131,072**, 100% of experts resident in VRAM (zero PCIe swap).
+
+This repository succeeds the [strata-gfx906-ubuntu26-guide](https://github.com/stopcrim007-dot/strata-gfx906-ubuntu26-guide) guide (Qwen3.8-Flash-Next IQ3_XXS + DFlash2 + CPU vision). The host side (Ubuntu 26.04, Distrobox container with ROCm 6.0.2) is identical; the model, drafter, vision encoder and launch flags are new.
+
+---
+
+## What's new compared to the old guide
+
+| Parameter | Old guide (Qwen3.8-Flash-Next) | This guide (Qwen4-35B-A3B) |
+| :--- | :--- | :--- |
+| Model / quantization | Qwen3.8-Flash-Next IQ3_XXS (~71 GB) | Qwen4-35B-A3B UD-Q4_K_XL (~36 GB) |
+| Experts in VRAM | 15,251 / 24,576 (88–94%, PCIe swap) | **10,240 / 10,240 (100%, 0 MiB/s)** |
+| Drafter | DFlash2 (external pack, `--spec 6`) | **Native MTP** (IQ4_NL pack, `--spec 4 --spec-min-p 0.5`) |
+| Vision encoder | CPU AVX2 (`strata-vision`) | **GPU HIP** (`strata-vision-hip`) |
+| Decode P50 / P95 | 33.1 / 48.6 tok/s (5,137 generations) | **63.0 / 85.2** tok/s (150 generations) |
+| Prefill P50 | 181.4 tok/s | **519.2** tok/s |
+| Context | 64K | **131,072** |
+| HBM2 used | ~31.2 GB | **~26.6 GiB** (13.9 + 12.7 GiB) |
+| Engine wrapper | Injects flags, filters `--mtp` | Minimal; all flags live in the Manager `config.json` |
+| Strata clone | `~/ai/Strata` | Separate `~/ai/Strata-qwen4` (v0.2.27+) |
+
+---
+
+## Architecture and hardware
+
+* **Host OS:** Ubuntu 26.04 LTS
+* **Hardware:** 64 GB RAM, 2× AMD Radeon Pro VII (`gfx906` / Vega 20, 16 GB HBM2 each — 32 GB VRAM total)
+* **Compute stack:** ROCm 6.0.2, isolated inside a Distrobox container running Ubuntu 22.04
+* **Inference stack:** Strata (built from source for `gfx906`) + Strata Manager + Hermes Agent & Hermes Desktop
+
+### Why this setup?
+ROCm 6.0.2 officially requires Ubuntu 22.04, and ready-made Strata releases ship no kernels for `gfx906` — hence the container and the manual engine build. Unlike the old stack, Qwen4-35B-A3B UD-Q4_K_XL **fits entirely** into 32 GB of HBM2 together with the KV cache for a 131K context (thanks to `--kv q4_0`): all 10,240 experts are resident, no PCIe swap. The native MTP drafter replaces the external DFlash2, and the vision encoder moved from CPU to GPU.
+
+---
+
+## System requirements
+
+* **Disk:** ~10 GB for the Ubuntu 22.04 container + ROCm, and **~64 GB** for the new stack (38 GB of downloads + ~24 GB `trunk40` + ~1.5 GB of packs). When migrating from the old guide you can free ~72 GB by deleting `~/ai/Strata-data/models/IQ3_XXS`.
+* **CPU:** x86_64 with AVX2.
+* **GPUs:** 2× AMD Radeon Pro VII / Radeon VII / Instinct MI50/MI60 (`gfx906`).
+
+> [!NOTE]
+> All commands below are run **from the root of this repository** (scripts live in `scripts/`, the patch in `patches/`) unless stated otherwise.
+
+---
+
+## Step-by-step installation
+
+### Step 0. Host preparation (Ubuntu 26.04)
+
+> [!WARNING]
+> **ROCm is never installed on the host** — it lives exclusively inside the container.
+
+If ROCm packages were previously installed on the host, remove them:
+
+```bash
+sudo apt purge -y 'rocm*' 'hip*' 'hsa*' 'amdgpu*'
+sudo rm -f /etc/apt/sources.list.d/rocm.list /etc/apt/sources.list.d/amdgpu.list
+```
+
+Install the base packages and containerization tools on the host:
+
+```bash
+sudo apt update
+sudo apt install -y git curl wget cmake ninja-build g++ python3-venv python3-pip \
+  python3-regex python3-jinja2 podman distrobox nodejs npm nvtop
+```
+
+---
+
+### Step 1. Ubuntu 22.04 container with ROCm 6.0.2
+
+> [!NOTE]
+> `distrobox` on top of `podman` passes `/dev/kfd` and `/dev/dri` into the container by default (`label=disable`, `apparmor=unconfined`, `unmask=all`). No extra `--device` or `--security-opt` flags are needed.
+
+Create the container on the **host** and enter it:
+
+```bash
+distrobox create --name rocm6-ubuntu22 --image docker.io/library/ubuntu:22.04
+distrobox enter rocm6-ubuntu22
+```
+
+**Inside the container**, install ROCm 6.0.2 and the HIP SDK:
+
+```bash
+sudo apt update && sudo apt install -y wget sudo
+wget https://repo.radeon.com/amdgpu-install/6.0.2/ubuntu/jammy/amdgpu-install_6.0.60002-1_all.deb
+sudo apt install -y ./amdgpu-install_6.0.60002-1_all.deb
+sudo apt update
+sudo amdgpu-install --usecase=rocm,hiplibsdk --no-dkms -y
+sudo apt install -y rocm-hip-sdk rocminfo rocm-smi-lib cmake ninja-build g++
+
+echo 'export PATH=$PATH:/opt/rocm-6.0.2/bin' >> ~/.bashrc
+echo 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/opt/rocm-6.0.2/lib' >> ~/.bashrc
+source ~/.bashrc
+
+# Check: the container sees both GPUs as gfx906
+rocminfo | grep -E "gfx906"
+```
+
+> [!TIP]
+> If you already built the `rocm6-ubuntu22` container following the old guide, skip Steps 0–1 and continue at Step 2 (but clone Strata **separately**, into `~/ai/Strata-qwen4`).
+
+---
+
+### Step 2. Clone Strata and build for `gfx906`
+
+On the **host**:
+
+```bash
+mkdir -p "$HOME/ai"
+git clone https://github.com/Niko1221/Strata.git "$HOME/ai/Strata-qwen4"
+```
+
+Apply the patch from this repository (5 files — mandatory for `gfx906`):
+
+```bash
+git -C "$HOME/ai/Strata-qwen4" apply "$PWD/patches/gfx906-qwen4-build.patch"
+```
+
+| File | What it does | Why |
+| :--- | :--- | :--- |
+| `engine/include/strata/kernels/kv_fp8.hpp` | `+ #include <hip/hip_runtime.h>` | compiles under HIP |
+| `engine/include/strata/platform/hip_compat/strata_hip.h` | +4 `cuda*` → `hip*` mappings (P2P, PCI bus) | P2P API under HIP |
+| `engine/src/inkling2/CMakeLists.txt` | skips the `cuda/` subdirectory when `STRATA_HIP_GFX906=ON` | the CUDA subgraph does not compile for gfx906 |
+| `terminal/tools/vision/own/cpu_caps.h` | `c.f16c = 1;` | FP16 conversions in the vision encoder |
+| `terminal/tools/vision/own/vit_gpu.cu` | `#define HIPBLAS_V2 1` | hipBLASLt v2 API |
+
+**Inside the container** (`distrobox enter rocm6-ubuntu22`):
+
+```bash
+cd "$HOME/ai/Strata-qwen4"
+
+cmake -G Ninja -S engine -B build-hip \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DSTRATA_ENABLE_HIP=OFF \
+  -DSTRATA_HIP_GFX906=ON \
+  -DSTRATA_ENABLE_CUDA=ON \
+  -DCMAKE_HIP_ARCHITECTURES=gfx906 \
+  -DCMAKE_C_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang \
+  -DCMAKE_CXX_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang++ \
+  -DCMAKE_HIP_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang++ \
+  -DCMAKE_PREFIX_PATH=/opt/rocm-6.0.2
+
+cmake --build build-hip --target strata strata-device -j"$(nproc)"
+
+cp build-hip/strata build-hip/strata-device terminal/engine/
+mv terminal/engine/strata terminal/engine/strata.bin
+```
+
+Differences from the old guide: `STRATA_ENABLE_CUDA=ON` (the CUDA backend is compiled via hipify for gfx906) and an explicit `--target`.
+
+> [!WARNING]
+> Do not run a full `cmake --build build-hip` without `--target`: on the verified machine it fails while linking the `native_moe_gated_test` test binary. The `strata` and `strata-device` targets are enough.
+
+Exit the container (`exit`).
+
+---
+
+### Step 3. GPU vision encoder (`strata-vision-hip`)
+
+**Inside the container** (the Step 2 patch is already applied):
+
+```bash
+cd "$HOME/ai/Strata-qwen4/terminal"
+
+cmake -G Ninja -S tools/vision -B build-vision-hip -DCMAKE_BUILD_TYPE=Release \
+  -DSTRATA_VISION_HIP=ON -DSTRATA_VISION_HIP_ARCHS=gfx906 \
+  -DCMAKE_C_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang \
+  -DCMAKE_CXX_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang++ \
+  -DCMAKE_HIP_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang++ \
+  -DCMAKE_CXX_FLAGS="-DHIPBLAS_V2" \
+  -DCMAKE_PREFIX_PATH=/opt/rocm-6.0.2
+
+cmake --build build-vision-hip -j"$(nproc)"
+cp build-vision-hip/bin/strata-vision-hip engine/
+mv engine/strata-vision-hip engine/strata-vision-hip.bin
+```
+
+Exit the container (`exit`).
+
+---
+
+### Step 4. Download the model (~38 GB)
+
+On the **host**:
+
+```bash
+HF_ENDPOINT="https://huggingface.co"
+# Mirror in case of Hugging Face access problems:
+# HF_ENDPOINT="https://hf-mirror.com"
+
+D="$HOME/ai/Strata-data/models/Qwen4-35B-A3B-UD-Q4_K_XL"
+mkdir -p "$D"
+B="$HF_ENDPOINT/unsloth/Qwen4-35B-A3B-GGUF/resolve/main"
+
+curl -L --fail -C - -o "$D/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" "$B/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+curl -L --fail -C - -o "$D/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" "$B/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+curl -L --fail -C - -o "$D/mtp-Qwen4-35B-A3B-Q8_0.gguf"                  "$B/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf"
+curl -L --fail -C - -o "$D/mmproj-F16.gguf"                              "$B/mmproj-F16.gguf"
+
+# Verify checksums:
+( cd "$D" && sha256sum -c <<'EOF'
+c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8  Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
+397b01d27efe1fc0f3f53bafb33f9d4f065cb1c22d7e4b5d042823e03b571f89  mtp-Qwen4-35B-A3B-Q8_0.gguf
+3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6  mmproj-F16.gguf
+EOF
+)
+```
+
+File roles:
+
+| File | Size | Role |
+| :--- | :--- | :--- |
+| shard 1 | ~23.0 GiB | Source for the `trunk40` split; **archivable after verification** |
+| shard 2 | ~10.7 GiB | `--ple-gguf` — **required on every launch** |
+| MTP sidecar | ~1.9 GiB | Source for the MTP drafter pack |
+| `mmproj-F16.gguf` | ~858 MiB | Vision encoder weights |
+
+---
+
+### Step 5. Build the packs
+
+First, a virtualenv (the tools need `numpy`; the system `python3` does not have it):
+
+```bash
+rm -rf "$HOME/ai/Strata-qwen4/terminal/.venv"
+python3 -m venv --system-site-packages "$HOME/ai/Strata-qwen4/terminal/.venv"
+"$HOME/ai/Strata-qwen4/terminal/.venv/bin/pip" install numpy
+```
+
+Then, on the **host**. Shorthands:
+
+```bash
+V="$HOME/ai/Strata-qwen4/terminal/.venv/bin/python"
+T="$HOME/ai/Strata-qwen4/terminal/tools"
+D="$HOME/ai/Strata-data/models/Qwen4-35B-A3B-UD-Q4_K_XL"
+```
+
+#### 5.1 Split `trunk40` (strip the MTP block)
+
+Shard 1 contains 41 blocks: `blk.0..39` — the model itself, `blk.40` — the MTP drafter. `iq_pack.py` rejects a shard with an MTP block, so split first:
+
+```bash
+"$V" "$T/qwen4_split_gguf.py" \
+  --gguf "$D/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" \
+  --out  "$D/Qwen4-35B-A3B-UD-Q4_K_XL-trunk40.gguf"
+```
+
+Result: ~22.5 GiB. The split is byte-sliced (quantized rows are self-contained), with no requantization; `blk.40.*` and the n-gram embeddings are dropped.
+
+#### 5.2 Main pack (`.strata`)
+
+```bash
+"$V" "$T/iq_pack.py" \
+  --gguf "$D/Qwen4-35B-A3B-UD-Q4_K_XL-trunk40.gguf" \
+  --out  "$HOME/ai/Strata-data/packs/qwen4-35b-a3b-q4_k_xl" \
+  --compat-bf16
+```
+
+> [!IMPORTANT]
+> `--compat-bf16` is **mandatory**: in the Unsloth build, 302 service tensors (`hc_attn_down`, `ssm_beta`, `ssm_alpha`, …) are Q8_0, while the engine requires BF16. The flag rounds to nearest-even and writes `compat-bf16.json` into the pack.
+
+`iq_pack.py` also exports the tokenizer into `packs/.../tokenizer/` (from the GGUF + chat template) — no separate download needed.
+
+#### 5.3 MTP drafter pack (runtime)
+
+```bash
+"$V" "$T/qwen4_mtp_rt.py" \
+  --gguf "$D/mtp-Qwen4-35B-A3B-Q8_0.gguf" \
+  --out  "$HOME/ai/Strata-data/packs/qwen4-35b-a3b-mtp"
+```
+
+Experts default to IQ4_NL (small VRAM footprint). Result: `experts.bin` ~432 MiB + `dense.bin` ~65 MiB.
+
+#### 5.4 Expert profile
+
+```bash
+python3 scripts/make-expert-profile.py \
+  "$HOME/ai/Strata-data/packs/qwen4-35b-a3b-q4_k_xl/expert-profile-40x256.bin"
+```
+
+Format: `STRP` header (24 bytes: version, 40 layers, 256 experts, 10,240 pairs) + 10,240 `<HH` pairs (uint16 layer, uint16 expert) = **40,984 bytes**. The neutral profile covers all 40×256 expert pairs — this is what guarantees 100% residency.
+
+> [!WARNING]
+> Do not use the upstream `tools/qwen4_neutral_profile.py`: it takes the path **positionally** (the `--out` flag creates a junk file named `--out`), and its current version appends a ranking table (81,944 bytes) that differs byte-for-byte from the verified profile.
+
+---
+
+### Step 6. Engine wrappers
+
+```bash
+E="$HOME/ai/Strata-qwen4/terminal/engine"
+cp scripts/strata-wrapper.sh            "$E/strata"
+cp scripts/strata-vision-hip-wrapper.sh "$E/strata-vision-hip"
+chmod +x "$E/strata" "$E/strata-vision-hip"
+```
+
+The wrappers are minimal: they enter Distrobox and run `strata.bin` / `strata-vision-hip.bin` with `LD_LIBRARY_PATH=/opt/rocm-6.0.2/lib`. **All flags live in the Strata Manager card `config.json`** (Step 7); the wrappers inject and filter nothing.
+
+> [!WARNING]
+> Do not reuse the wrapper from the old guide: it strips `--mtp` from the arguments (silently disabling native MTP) and injects DFlash2 flags. The old stack's CPU `strata-vision` encoder is not needed here — vision runs on the GPU.
+
+---
+
+### Step 7. Strata Manager and the model card
+
+```bash
+# 1. Fresh Strata Manager .deb (same as in the old guide):
+mkdir -p "$HOME/ai/strata-manager-pkg" && cd "$HOME/ai/strata-manager-pkg"
+DEB_URL=$(curl -s -H 'User-Agent: Mozilla/5.0' \
+  https://api.github.com/repos/hongfaqiu/strata-manager/releases/latest | \
+  python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+for a in data.get("assets", []):
+    name = a.get("name", "")
+    if name.endswith("_amd64.deb") and "Server" not in name:
+        print(a["browser_download_url"]); break
+')
+curl -L -o strata-manager.deb "$DEB_URL"
+sudo apt install -y ./strata-manager.deb
+cd -
+
+# 2. Register the installation in ~/.config/strata/settings.json (merge, never clobber):
+python3 scripts/write-manager-settings.py
+
+# 3. Materialize the card config (__HOME__ is substituted automatically):
+python3 scripts/materialize-config.py --out "$HOME/ai/qwen4-card-config.json"
+```
+
+Then in Strata Manager: add the installation directory `~/ai/Strata-qwen4/terminal`, create a local card `qwen4-35b-a3b-ud-q4_k_xl`, and apply the materialized config (the Manager stores card configs in `~/.local/share/io.strata.manager/imports/<id>/config.json`).
+
+Key card flags (generated by `materialize-config.py`):
+
+| Flag | Value | Why |
+| :--- | :--- | :--- |
+| `--expert-cache auto` | — | automatic expert cache management |
+| `--spec 4` | 4 draft tokens | native MTP (DFlash2 used `--spec 6`) |
+| `--spec-min-p 0.5` | 0.5 | minimum draft-token acceptance probability |
+| `--prefill auto` | — | automatic prefill chunking |
+| `--max-context 131072` | 131,072 | **set explicitly** (see below) |
+| `--kv q4_0` | — | KV cache quantization — what makes 131K fit in 32 GB |
+| `--vision` | — | attaches the GPU vision encoder |
+| `gpu` | `[0, 1]` (array) | **not the string `"0,1"`** (see below) |
+
+Three config invariants that `materialize-config.py` asserts:
+
+1. **`gpu` is an array** `[0, 1]`. With the string `"0,1"`, only GPU[0] gets activated.
+2. **`args` and `args_written` match.** The server reads `args_written`.
+3. **`--max-context` is set explicitly.** Without it, the engine caps the context at 32,768 on first launch.
+
+> [!WARNING]
+> **Never click "Repair" or "Update Engine" in Strata Manager.** The panel overwrites the `engine/strata` wrapper with the stock binary (no `gfx906` support). The compiled binary stays safe as `engine/strata.bin` — restore the wrapper from Step 6 if this happens.
+
+---
+
+### Step 8. Hermes Agent and Hermes Desktop
+
+#### 8.1 Install Hermes Agent
+
+```bash
+wget -qO - https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
+```
+
+#### 8.2 Connect to the local Strata server
+
+Create `~/.hermes/config.yaml` (if the file already exists — **do not overwrite it wholesale**, add or edit only the `model:` block):
+
+```yaml
+model:
+  provider: custom
+  default: qwen4-35b-a3b-ud-q4_k_xl
+  base_url: http://127.0.0.1:8080/v1
+  api_key: strata
+```
+
+#### 8.3 Install `pnpm` (and optional mirrors)
+
+```bash
+sudo npm install -g pnpm
+```
+
+*(Optional)* If npm/Electron packages download slowly, configure mirrors:
+
+```bash
+mkdir -p "$HOME/.config/pnpm" "$HOME/.hermes/hermes-agent"
+printf 'registry=https://registry.npmmirror.com\nelectron_mirror=https://npmmirror.com/mirrors/electron/\nelectron_builder_binaries_mirror=https://npmmirror.com/mirrors/electron-builder-binaries/\n' | \
+  tee "$HOME/.npmrc" "$HOME/.hermes/hermes-agent/.npmrc" "$HOME/.config/pnpm/rc" > /dev/null
+```
+
+#### 8.4 Build Hermes Desktop and the detached launcher
+
+On Ubuntu 26.04, Electron requires `--no-sandbox`, and the interactive shell inside Desktop must be detached from the controlling terminal (`setsid -f`, otherwise the process gets `SIGTTIN`):
+
+```bash
+mkdir -p "$HOME/.hermes/logs"
+hermes desktop --build-only
+
+cp scripts/launch-desktop.sh "$HOME/.hermes/launch-desktop.sh"
+chmod +x "$HOME/.hermes/launch-desktop.sh"
+
+DESKTOP_DIR=$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")
+test -d "$HOME/Рабочий стол" && DESKTOP_DIR="$HOME/Рабочий стол"
+cp "$HOME/.local/share/applications/com.nousresearch.hermes.desktop" "$DESKTOP_DIR/Hermes-Desktop.desktop"
+
+for f in "$HOME/.local/share/applications/com.nousresearch.hermes.desktop" "$DESKTOP_DIR/Hermes-Desktop.desktop"; do
+  if [ -f "$f" ]; then
+    sed -i "s|^Exec=.*|Exec=$HOME/.hermes/launch-desktop.sh %U|" "$f"
+    chmod +x "$f"
+  fi
+done
+```
+
+---
+
+### Step 9. Launch and verification
+
+1. **Port 8080 is exclusive.** Old and new cards cannot run at the same time — before launching, `ss -ltnp | grep 8080` must print nothing.
+2. Strata Manager → card `qwen4-35b-a3b-ud-q4_k_xl` → **"Start"**. Expected VRAM usage: ~13.9 GiB on card 0 and ~12.7 GiB on card 1.
+3. Launch **Hermes Desktop** (or use the built-in chat in the Manager's "Conversation" tab).
+
+Verification commands:
+
+```bash
+ss -ltnp | grep 8080                                     # serve.server must be listening
+curl -s http://127.0.0.1:8080/v1/models                  # qwen4-35b-a3b-ud-q4_k_xl, max_model_len 131072
+distrobox ls                                             # rocm6-ubuntu22 Up
+distrobox enter rocm6-ubuntu22 -- rocminfo | grep gfx906 # both GPUs visible
+
+# VRAM (rocm-smi --showmemuse does not work on gfx906):
+cat /sys/class/drm/card*/device/mem_info_vram_used
+cat /sys/class/drm/card*/device/mem_info_vram_total
+```
+
+---
+
+## Measured performance
+
+Source: Strata Manager telemetry (`analytics_runs`), real agent sessions.
+
+| Metric | Old stack (Qwen3.8, 5,137 generations) | New stack (Qwen4, 150 generations) |
+| :--- | :--- | :--- |
+| Decode P50 | 33.1 tok/s | **63.0 tok/s** |
+| Decode P95 | 48.6 tok/s | **85.2 tok/s** |
+| Decode max | 60.5 tok/s | **103.1 tok/s** |
+| Decode mean | 34.7 tok/s | **65.1 tok/s** |
+| Prefill P50 | 181.4 tok/s | **519.2 tok/s** |
+| Prefill P95 | 426.3 tok/s | **1,145.6 tok/s** |
+| Prefill max | 499.5 tok/s | **1,293.6 tok/s** |
+| Expert residency | 88–94% (PCIe swap) | **100%** |
+| HBM2 used | ~31.2 GB | **~26.6 GiB** |
+| Context | 64K | **131,072** |
+
+MTP: 70.5% of draft tokens accepted on a 183-token sample (code-generation session) — a small sample, treat it as an order of magnitude.
+
+---
+
+## Known limitations and troubleshooting
+
+1. **Port 8080 is exclusive.** If the Manager reports a busy port, check for stale processes: `ss -ltnp | grep 8080`.
+2. **Do not reuse the old wrapper** (`~/ai/Strata/terminal/engine/strata`): it filters `--mtp` and injects DFlash2 — native MTP would silently disable.
+3. **Full build fails** on the `native_moe_gated_test` test binary (gfx906 linking) — build only `--target strata strata-device`.
+4. **`iq_pack.py` without `--compat-bf16`** fails with a BF16 error on 302 service tensors.
+5. **Without an explicit `--max-context`** the engine caps the context at 32,768 on first launch.
+6. **`gpu: "0,1"` as a string** activates only GPU[0]; an array `[0, 1]` is required.
+7. **`args` ≠ `args_written`** — the server reads `args_written`; when editing the config by hand, update both.
+8. **`tools/qwen4_neutral_profile.py`** takes a positional path (`--out` creates a junk file), and its output (81,944 B) differs from the verified profile; use `scripts/make-expert-profile.py`.
+9. **The system `python3` has no numpy** — run everything in `terminal/tools/` via `terminal/.venv/bin/python`.
+10. **Manager "Repair" / "Update Engine"** overwrites the wrapper — see Step 7.
+11. **`rocm-smi --showmemuse` does not work on gfx906** (`Memory Activity: N/A`) — read `/sys/class/drm/card*/device/mem_info_vram_used` instead.
+12. **Disk:** after verifying `trunk40`, shard 1 (~23 GiB) can be archived; shard 2 is required on every launch (`--ple-gguf`).
+
+---
+
+## Repository structure
+
+```
+├── README.md                        # English (this file)
+├── README.ru.md                     # Русский
+├── LICENSE                          # MIT
+├── docs/
+│   └── habra-article-ru.md          # narrative article ("Практика локального AI", Habr, Russian)
+├── patches/
+│   └── gfx906-qwen4-build.patch     # 5 Strata build patches for gfx906 (Step 2)
+└── scripts/
+    ├── strata-wrapper.sh            # engine wrapper (Step 6)
+    ├── strata-vision-hip-wrapper.sh # vision encoder wrapper (Step 6)
+    ├── make-expert-profile.py       # expert profile 40×256, exactly 40,984 B (Step 5.4)
+    ├── qwen4-card-config.json       # card config template (__HOME__ placeholder)
+    ├── materialize-config.py        # config materialization + 3 invariants (Step 7)
+    ├── write-manager-settings.py    # merge into ~/.config/strata/settings.json (Step 7)
+    └── launch-desktop.sh            # Hermes Desktop launcher (Step 8)
+```
+
+## Article
+
+[docs/habra-article-ru.md](docs/habra-article-ru.md) — the narrative version of this work ("Практика локального AI", Habr, Russian). Where the article and reality diverge, the README is authoritative.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
