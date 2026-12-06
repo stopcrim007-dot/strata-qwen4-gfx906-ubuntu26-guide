@@ -2,8 +2,14 @@
 
 # Локальная ИИ-станция на 2× AMD Radeon Instinct MI50 16 ГБ (`gfx906`, перешитый BIOS) + Ubuntu 26.04: Qwen4-35B-A3B, нативный MTP, GPU-зрение
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![ROCm 6.0.2](https://img.shields.io/badge/ROCm-6.0.2-990000.svg)
+![GPU 2x MI50 gfx906](https://img.shields.io/badge/GPU-2x_MI50_gfx906-760902.svg)
+![Ubuntu 26.04](https://img.shields.io/badge/Ubuntu-26.04-E95420.svg?logo=ubuntu&logoColor=white)
+
 Практическое руководство по запуску стека **Strata** (собственная сборка под `gfx906`) с моделью **Qwen4-35B-A3B (UD-Q4_K_XL)**, **нативным MTP-драфтером**, **GPU-энкодером зрения**, **Strata Manager**, **Hermes Agent** и **Hermes Desktop** на связке из двух AMD Radeon Instinct MI50 16 ГБ (`gfx906` / Vega 20, перешитый BIOS, лимит 190 Вт) под управлением Ubuntu 26.04.
 
+> [!NOTE]
 > **Проверено на реальном железе:** 5 декабря 2026 г. 150 генераций в телеметрии Strata Manager: decode P50 **63,0** / P95 **85,2** tok/s, контекст **131 072**, 100% экспертов резидентно в VRAM (нулевой своп по PCIe).
 
 Репозиторий — преемник гайда [strata-gfx906-ubuntu26-guide](https://github.com/stopcrim007-dot/strata-gfx906-ubuntu26-guide) (Qwen3.8-Flash-Next IQ3_XXS + DFlash2 + CPU-зрение). Хост-часть (Ubuntu 26.04, контейнер Distrobox с ROCm 6.0.2) идентична; модель, драфтер, энкодер зрения и флаги запуска — новые.
@@ -445,6 +451,10 @@ cat /sys/class/drm/card*/device/mem_info_vram_total
 ## Измеренная производительность
 
 Источник: телеметрия Strata Manager (`analytics_runs`), реальные агентские сессии.
+
+<!-- Placeholder скриншота бенчмарка — раскомментировать, когда картинка будет добавлена:
+![Телеметрия Strata Manager — Qwen4-35B-A3B: перцентили decode и резидентность VRAM](assets/benchmark-qwen4.png)
+-->
 
 | Метрика | Старый стек (Qwen3.8, 5 137 генераций) | Новый стек (Qwen4, 150 генераций) |
 | :--- | :--- | :--- |

@@ -2,8 +2,14 @@
 
 # Local AI Station on 2× AMD Radeon Instinct MI50 16 GB (`gfx906`, flashed BIOS) + Ubuntu 26.04: Qwen4-35B-A3B, Native MTP, GPU Vision
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![ROCm 6.0.2](https://img.shields.io/badge/ROCm-6.0.2-990000.svg)
+![GPU 2x MI50 gfx906](https://img.shields.io/badge/GPU-2x_MI50_gfx906-760902.svg)
+![Ubuntu 26.04](https://img.shields.io/badge/Ubuntu-26.04-E95420.svg?logo=ubuntu&logoColor=white)
+
 A practical runbook for running the **Strata** stack (custom `gfx906` build) with the **Qwen4-35B-A3B (UD-Q4_K_XL)** model, a **native MTP drafter**, a **GPU vision encoder**, **Strata Manager**, **Hermes Agent** and **Hermes Desktop** on a dual AMD Radeon Instinct MI50 16 GB (`gfx906` / Vega 20, flashed BIOS, 190 W limit) rig under Ubuntu 26.04.
 
+> [!NOTE]
 > **Verified on real hardware:** December 5, 2026. 150 generations recorded in Strata Manager telemetry: decode P50 **63.0** / P95 **85.2** tok/s, context **131,072**, 100% of experts resident in VRAM (zero PCIe swap).
 
 This repository succeeds the [strata-gfx906-ubuntu26-guide](https://github.com/stopcrim007-dot/strata-gfx906-ubuntu26-guide) guide (Qwen3.8-Flash-Next IQ3_XXS + DFlash2 + CPU vision). The host side (Ubuntu 26.04, Distrobox container with ROCm 6.0.2) is identical; the model, drafter, vision encoder and launch flags are new.
@@ -445,6 +451,10 @@ cat /sys/class/drm/card*/device/mem_info_vram_total
 ## Measured performance
 
 Source: Strata Manager telemetry (`analytics_runs`), real agent sessions.
+
+<!-- Benchmark screenshot placeholder — uncomment once the image is committed:
+![Strata Manager telemetry — Qwen4-35B-A3B: decode percentiles and VRAM residency](assets/benchmark-qwen4.png)
+-->
 
 | Metric | Old stack (Qwen3.8, 5,137 generations) | New stack (Qwen4, 150 generations) |
 | :--- | :--- | :--- |
