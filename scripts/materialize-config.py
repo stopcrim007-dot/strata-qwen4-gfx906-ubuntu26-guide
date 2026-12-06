@@ -25,7 +25,13 @@ TEMPLATE = os.path.join(HERE, "qwen4-card-config.json")
 
 
 def main() -> None:
-    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
+    if "--out" in sys.argv:
+        idx = sys.argv.index("--out")
+        if idx + 1 >= len(sys.argv):
+            sys.exit("error: --out requires a file path argument")
+        out = sys.argv[idx + 1]
+    else:
+        out = None
     with open(TEMPLATE, encoding="utf-8") as f:
         cfg = json.load(f)
 
