@@ -496,8 +496,6 @@ MTP: 70,5% принятых draft-токенов на выборке из 183 т
 ├── README.md                        # English
 ├── README.ru.md                     # Русский (этот файл)
 ├── LICENSE                          # MIT
-├── docs/
-│   └── habra-article-ru.md          # повествовательная статья («Практика локального AI», Habr)
 ├── patches/
 │   └── gfx906-qwen4-build.patch     # 5 патчей сборки Strata под gfx906 (этап 2)
 └── scripts/
@@ -509,10 +507,6 @@ MTP: 70,5% принятых draft-токенов на выборке из 183 т
     ├── write-manager-settings.py    # merge в ~/.config/strata/settings.json (этап 7)
     └── launch-desktop.sh            # запуск Hermes Desktop (этап 8)
 ```
-
-## Статья
-
-[docs/habra-article-ru.md](docs/habra-article-ru.md) — повествовательная версия проделанной работы («Практика локального AI», Habr). При расхождении между статьёй и реальностью авторитетен README.
 
 ## Лицензия
 

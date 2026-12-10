@@ -496,8 +496,6 @@ MTP: 70.5% of draft tokens accepted on a 183-token sample (code-generation sessi
 ├── README.md                        # English (this file)
 ├── README.ru.md                     # Русский
 ├── LICENSE                          # MIT
-├── docs/
-│   └── habra-article-ru.md          # narrative article ("Практика локального AI", Habr, Russian)
 ├── patches/
 │   └── gfx906-qwen4-build.patch     # 5 Strata build patches for gfx906 (Step 2)
 └── scripts/
@@ -509,10 +507,6 @@ MTP: 70.5% of draft tokens accepted on a 183-token sample (code-generation sessi
     ├── write-manager-settings.py    # merge into ~/.config/strata/settings.json (Step 7)
     └── launch-desktop.sh            # Hermes Desktop launcher (Step 8)
 ```
-
-## Article
-
-[docs/habra-article-ru.md](docs/habra-article-ru.md) — the narrative version of this work ("Практика локального AI", Habr, Russian). Where the article and reality diverge, the README is authoritative.
 
 ## License
 
