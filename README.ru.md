@@ -2,12 +2,17 @@
 
 # Локальная ИИ-станция на 2× AMD Radeon Instinct MI50 16 ГБ (`gfx906`, перешитый BIOS) + Ubuntu 26.04: Qwen4-35B-A3B, нативный MTP, GPU-зрение
 
+[![Featured in Strata Manager Docs](https://img.shields.io/badge/Featured_in-Strata_Manager_Docs-1f6feb.svg)](https://strata-manager.cosfoc.com/docs/community-gfx906.en)
+[![Upstream PR #279](https://img.shields.io/badge/Upstream_PR-%23279-1f6feb.svg)](https://github.com/hongfaqiu/strata-manager/pull/279)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![ROCm 6.0.2](https://img.shields.io/badge/ROCm-6.0.2-990000.svg)
 ![GPU 2x MI50 gfx906](https://img.shields.io/badge/GPU-2x_MI50_gfx906-760902.svg)
 ![Ubuntu 26.04](https://img.shields.io/badge/Ubuntu-26.04-E95420.svg?logo=ubuntu&logoColor=white)
 
 Практическое руководство по запуску стека **Strata** (собственная сборка под `gfx906`) с моделью **Qwen4-35B-A3B (UD-Q4_K_XL)**, **нативным MTP-драфтером**, **GPU-энкодером зрения**, **Strata Manager**, **Hermes Agent** и **Hermes Desktop** на связке из двух AMD Radeon Instinct MI50 16 ГБ (`gfx906` / Vega 20, перешитый BIOS, лимит 190 Вт) под управлением Ubuntu 26.04.
+
+> [!IMPORTANT]
+> **Признание в апстриме:** Это руководство включено в официальную документацию **Strata Manager** ([English](https://strata-manager.cosfoc.com/docs/community-gfx906.en) | [简体中文](https://strata-manager.cosfoc.com/docs/community-gfx906)) в рамках [PR #279](https://github.com/hongfaqiu/strata-manager/pull/279). Замеры телеметрии (150 циклов генерации) и описанные ограничения рантайма легли в основу последующих улучшений поддержки Qwen4 в кодовой базе проекта: [PR #282](https://github.com/hongfaqiu/strata-manager/pull/282) (распознавание Qwen4 в настройках drafting) и [PR #283](https://github.com/hongfaqiu/strata-manager/pull/283) (добавление квантований IQ2/IQ3 в каталог).
 
 > [!NOTE]
 > **Проверено на реальном железе:** 5 декабря 2026 г. 150 генераций в телеметрии Strata Manager: decode P50 **63,0** / P95 **85,2** tok/s, контекст **131 072**, 100% экспертов резидентно в VRAM (нулевой своп по PCIe).

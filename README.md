@@ -2,12 +2,17 @@
 
 # Local AI Station on 2× AMD Radeon Instinct MI50 16 GB (`gfx906`, flashed BIOS) + Ubuntu 26.04: Qwen4-35B-A3B, Native MTP, GPU Vision
 
+[![Featured in Strata Manager Docs](https://img.shields.io/badge/Featured_in-Strata_Manager_Docs-1f6feb.svg)](https://strata-manager.cosfoc.com/docs/community-gfx906.en)
+[![Upstream PR #279](https://img.shields.io/badge/Upstream_PR-%23279-1f6feb.svg)](https://github.com/hongfaqiu/strata-manager/pull/279)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![ROCm 6.0.2](https://img.shields.io/badge/ROCm-6.0.2-990000.svg)
 ![GPU 2x MI50 gfx906](https://img.shields.io/badge/GPU-2x_MI50_gfx906-760902.svg)
 ![Ubuntu 26.04](https://img.shields.io/badge/Ubuntu-26.04-E95420.svg?logo=ubuntu&logoColor=white)
 
 A practical runbook for running the **Strata** stack (custom `gfx906` build) with the **Qwen4-35B-A3B (UD-Q4_K_XL)** model, a **native MTP drafter**, a **GPU vision encoder**, **Strata Manager**, **Hermes Agent** and **Hermes Desktop** on a dual AMD Radeon Instinct MI50 16 GB (`gfx906` / Vega 20, flashed BIOS, 190 W limit) rig under Ubuntu 26.04.
+
+> [!IMPORTANT]
+> **Upstream Recognition:** This runbook is officially indexed in the **Strata Manager** documentation ([English](https://strata-manager.cosfoc.com/docs/community-gfx906.en) | [简体中文](https://strata-manager.cosfoc.com/docs/community-gfx906)) via [PR #279](https://github.com/hongfaqiu/strata-manager/pull/279). Benchmark telemetry (150 generation cycles) and documented runtime constraints directly contributed to upstream Qwen4 improvements in [PR #282](https://github.com/hongfaqiu/strata-manager/pull/282) (drafting controls) and [PR #283](https://github.com/hongfaqiu/strata-manager/pull/283) (IQ2/IQ3 quantization tiers).
 
 > [!NOTE]
 > **Verified on real hardware:** December 5, 2026. 150 generations recorded in Strata Manager telemetry: decode P50 **63.0** / P95 **85.2** tok/s, context **131,072**, 100% of experts resident in VRAM (zero PCIe swap).
