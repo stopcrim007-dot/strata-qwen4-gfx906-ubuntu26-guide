@@ -4,6 +4,8 @@
 `scripts/bench-gfx906-matrix.py` (коммит `f7a8efd`, исправление калибровки `4c73d39`);
 сырые данные: `results/<tag>-<timestamp>.json`, логи: `results/<tag>.log`.
 
+> **Статус: рабочий стандарт.** Конфигурация Замера №3 (`STRATA_MMVQ_WAVE_R=2`, `STRATA_PF_FUSED=1`, `STRATA_HIP_PROMPT_F16=1`, `STRATA_SH_STREAM=0`, без `STRATA_EXP_MODE`) зафиксирована как эталонный runtime-конфиг gfx906; обёртка `terminal/engine/strata` синхронизирована с этим стандартом. Этап gfx906-perf закрыт 19.12.2026.
+
 ## Стенд
 
 | Параметр | Значение |

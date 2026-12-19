@@ -33,7 +33,7 @@
 | Prefill P50 | 181,4 tok/s | **519,2** tok/s |
 | Контекст | 64K | **131 072** |
 | Занято HBM2 | ~31,2 ГБ | **~26,6 ГиБ** (13,9 + 12,7 ГиБ) |
-| Обёртка движка | Инъектирует флаги, фильтрует `--mtp` | Минималистичная; все флаги в `config.json` Manager |
+| Обёртка движка | Инъектирует флаги, фильтрует `--mtp` | Не трогает модельные флаги (все в `config.json` Manager); задаёт gfx906 runtime-тюнинг (Замер №3) |
 | Клон Strata | `~/ai/Strata` | Отдельный `~/ai/Strata-qwen4` (v0.2.27+) |
 
 ---
@@ -314,7 +314,7 @@ cp scripts/strata-vision-hip-wrapper.sh "$E/strata-vision-hip"
 chmod +x "$E/strata" "$E/strata-vision-hip"
 ```
 
-Обёртки минималистичны: заходят в Distrobox и запускают `strata.bin` / `strata-vision-hip.bin` с `LD_LIBRARY_PATH=/opt/rocm-6.0.2/lib`. **Все флаги — в `config.json` карточки Strata Manager** (этап 7), обёртка ничего не инъектирует и не фильтрует.
+Обёртки минималистичны: заходят в Distrobox и запускают `strata.bin` / `strata-vision-hip.bin` с `LD_LIBRARY_PATH=/opt/rocm-6.0.2/lib`. **Все модельные флаги — в `config.json` карточки Strata Manager** (этап 7); обёртка их не инъектирует и не фильтрует. Движковая обёртка дополнительно экспортирует gfx906 runtime-тюнинг (`STRATA_MMVQ_WAVE_R=2`, `STRATA_PF_FUSED=1`, `STRATA_HIP_PROMPT_F16=1`, `STRATA_SH_STREAM=0`) — «рабочий стандарт» Замера №3 (см. `results/ARTICLE_BENCHMARKS.md`); каждая переменная переопределяется экспортом в environ без правки файла.
 
 > [!WARNING]
 > Не переиспользуйте обёртку из старого гайда: она вырезает `--mtp` из аргументов (нативный MTP молча отключается) и инъектирует флаги DFlash2. CPU-энкодер `strata-vision` из старого стека здесь не нужен — зрение работает на GPU.
