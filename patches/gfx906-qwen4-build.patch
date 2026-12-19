@@ -71,3 +71,44 @@ index 73b67232c..c3d714fed 100644
  // tools/vision/own/vit_gpu.cu - see vit_gpu.h.  One source for CUDA and HIP (STRATA_VIT_HIP maps the few runtime / BLAS names).
  #include "vit_gpu.h"
  #include "vit_f16.h"
+diff --git a/engine/src/kernels/cuda/native_mmvq.cu b/engine/src/kernels/cuda/native_mmvq.cu
+index 476ffaf9a..803de765a 100644
+--- a/engine/src/kernels/cuda/native_mmvq.cu
++++ b/engine/src/kernels/cuda/native_mmvq.cu
+@@ -2503,6 +2503,14 @@ void launch_check() {
+ // 2 KB row spent most of its time being launched and joined.  The SAME kernel serves every column count 1..8, so a
+ // column's sums do not depend on how many columns (verify tokens) ride along.  STRATA_MMVQ_WAVE=0: the CUDA layout.
+ bool g_wave_off = std::getenv("STRATA_MMVQ_WAVE") && std::string(std::getenv("STRATA_MMVQ_WAVE")) == "0";
++// STRATA_MMVQ_WAVE_R: rows-per-thread for the wave64 kernel (analog of PR #7274). 1 = safe default, 2 or 4 = multi-row.
++// Read once at startup; only "2"/"4" are honored, anything else (incl. unset) falls back to 1.
++static const int g_wave_R = [] {
++    const char* e = std::getenv("STRATA_MMVQ_WAVE_R");
++    if (e && std::string(e) == "4") return 4;
++    if (e && std::string(e) == "2") return 2;
++    return 1;
++}();
+ template<typename F, int NCOLS, int R>
+ __launch_bounds__(256)
+ __global__ void native_mmvq_wave_kernel(const typename F::Block* __restrict__ w, const Q81Block* __restrict__ x,
+@@ -2541,9 +2549,18 @@ template<typename F, int NCOLS>
+ void wave_launch_n(const void* weights, const void* x_q8_1, float* y, int n_in, int n_out, cudaStream_t s) {
+     const auto* w = static_cast<const typename F::Block*>(weights);
+     const auto* x = static_cast<const Q81Block*>(x_q8_1);
+-    constexpr int R = 1;
+-    const unsigned blocks = unsigned((std::size_t(n_out) + 4 * R - 1) / (4 * R));
+-    native_mmvq_wave_kernel<F, NCOLS, R><<<blocks, 256, 0, s>>>(w, x, y, n_in, n_out);
++    // Runtime row-count dispatch (STRATA_MMVQ_WAVE_R, analog of PR #7274). Tail-guarded: the multi-row kernel is used
++    // only when n_out is an exact multiple of rows-per-block (4*R), so no partial wavefront ever touches row >= n_out.
++    if (g_wave_R == 4 && (n_out % 16) == 0) {
++        const unsigned blocks = unsigned((std::size_t(n_out) + 15) / 16);
++        native_mmvq_wave_kernel<F, NCOLS, 4><<<blocks, 256, 0, s>>>(w, x, y, n_in, n_out);
++    } else if (g_wave_R == 2 && (n_out % 8) == 0) {
++        const unsigned blocks = unsigned((std::size_t(n_out) + 7) / 8);
++        native_mmvq_wave_kernel<F, NCOLS, 2><<<blocks, 256, 0, s>>>(w, x, y, n_in, n_out);
++    } else {
++        const unsigned blocks = unsigned((std::size_t(n_out) + 3) / 4);
++        native_mmvq_wave_kernel<F, NCOLS, 1><<<blocks, 256, 0, s>>>(w, x, y, n_in, n_out);
++    }
+ }
+ template<typename F>
+ void wave_launch(const void* weights, const void* x_q8_1, float* y, int n_in, int n_out, int ncols, void* stream) {
