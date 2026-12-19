@@ -832,31 +832,46 @@ def main() -> int:
         log(f"=== Длина {L}: целевой промпт ~{target_prompt} токенов ===")
         rows: list[dict] = []
 
-        # --- прогревы + подстройка размера корпуса ---
+        # --- калибровка + прогрев по токенайзеру самого движка ---
+        # Линейная калибровка (a, b) плохо экстраполируется на длинные тексты
+        # (~1.4% занижение на 130K токенов), поэтому используем точную обратную
+        # связь: ответ 400 "prompt (N tokens)" — движок сам считает токены.
         chars = max(256, int((target_prompt - calib[1]) / calib[0]))
         warm_ok = False
-        for w in range(max(1, args.warmups)):
+        max_attempts = max(3, args.warmups + 2)
+        for w in range(1, max_attempts + 1):
             seed_w = args.seed + li * 100000 + 9999
             text_w = build_corpus(seed_w, chars) + INSTRUCTION
+            log(f"  прогрев {w}/{max_attempts}: отправка ({chars} симв.)…")
             r = run_measurement(args.base_url, model, text_w, args, sampler,
-                                f"warmup {w + 1}", log)
+                                f"warmup {w}", log)
             if not r.get("ok"):
-                log(f"  прогрев {w + 1}: ОШИБКА {r.get('error')}")
-                continue
+                err = str(r.get("error") or "")
+                m = re.search(r"prompt \((\d+) tokens\)", err)
+                if m:  # движок отклонил 'exceeds' — сам насчитал токены
+                    actual = int(m.group(1))
+                    new_chars = max(1000, int(chars * target_prompt / actual))
+                    log(f"  движок насчитал {actual} ток (цель {target_prompt}) — "
+                        f"пересчёт корпуса: {chars} → {new_chars} симв.")
+                    chars = new_chars
+                    continue
+                log(f"  прогрев {w}: ОШИБКА {err}")
+                break
             actual = r.get("prompt_tokens") or 0
-            log(f"  прогрев {w + 1}: prompt_tokens={actual} (цель {target_prompt}), "
-                f"TTFT={fmt(r.get('ttft_s'), 2)}с")
-            if actual and abs(actual - target_prompt) / target_prompt <= 0.02:
+            dev = abs(actual - target_prompt) / max(1, target_prompt)
+            log(f"  прогрев {w}: prompt_tokens={actual} (цель {target_prompt}, "
+                f"отклонение {dev:.2%}), TTFT={fmt(r.get('ttft_s'), 2)}с")
+            if dev <= 0.005 or w == max_attempts:
                 warm_ok = True
                 break
-            new_chars = int(chars * target_prompt / actual) if actual else chars
+            new_chars = max(1000, int(chars * target_prompt / actual)) if actual else chars
             if new_chars == chars:
                 warm_ok = True
                 break
-            log(f"  пересчёт корпуса: {chars} → {new_chars} символов")
+            log(f"  отклонение > 0.5% — пересчёт корпуса: {chars} → {new_chars} симв.")
             chars = new_chars
         if not warm_ok:
-            log(f"  ПРЕДУПРЕЖДЕНИЕ: длина промпта не сошлась за {args.warmups} прогрев(а) — продолжаю с фактическими")
+            log("  ПРЕДУПРЕЖДЕНИЕ: длина промпта не сошлась — продолжаю с фактическими")
 
         # --- server-timings probe (non-stream, холодный промпт) ---
         if args.timings_probe:
@@ -890,12 +905,29 @@ def main() -> int:
             except Exception as exc:
                 log(f"  timings-probe: ОШИБКА {exc}")
 
-        # --- замеры ---
+        # --- замеры (с самовосстановлением: 400 'exceeds' → пересчёт корпуса) ---
         for run_i in range(1, args.runs + 1):
             seed_r = args.seed + li * 100000 + run_i
             text_r = build_corpus(seed_r, chars) + INSTRUCTION
             r = run_measurement(args.base_url, model, text_r, args, sampler,
                                 f"run {run_i}/{args.runs}", log)
+            retry = 0
+            while not r.get("ok") and retry < 2:
+                err = str(r.get("error") or "")
+                m = re.search(r"prompt \((\d+) tokens\)", err)
+                if not m:
+                    break
+                actual = int(m.group(1))
+                new_chars = max(1000, int(chars * target_prompt / actual))
+                if new_chars == chars:
+                    break
+                log(f"  run {run_i}: движок насчитал {actual} ток — "
+                    f"пересчёт корпуса {chars} → {new_chars}, повторная отправка")
+                chars = new_chars
+                text_r = build_corpus(seed_r, chars) + INSTRUCTION
+                r = run_measurement(args.base_url, model, text_r, args, sampler,
+                                    f"run {run_i}/{args.runs}", log)
+                retry += 1
             if r.get("ok"):
                 log(f"  run {run_i}/{args.runs}: prompt={r.get('prompt_tokens')} cached={r.get('cached_tokens')} "
                     f"TTFT={fmt(r.get('ttft_s'), 2)}с prefill={fmt(r.get('prefill_client_tok_s'))} "
