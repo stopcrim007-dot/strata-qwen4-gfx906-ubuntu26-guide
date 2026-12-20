@@ -1,0 +1,226 @@
+{
+ "tag": "attr-3A",
+ "version": "1.0.0",
+ "env": {
+  "timestamp": "2026-12-19T18:42:10+03:00",
+  "guide_repo": {
+   "path": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide",
+   "head": "5e2e1b3",
+   "branch": "gfx906-perf-test"
+  },
+  "strata_repo": {
+   "path": "/home/ivan/ai/Strata-qwen4",
+   "head": "f73230dbd",
+   "branch": "gfx906-perf-test"
+  },
+  "server_pid": "6777",
+  "server_cmdline": "/home/ivan/ai/Strata-qwen4/terminal/.venv/bin/python -u -m serve.server --engine strata --config /home/ivan/.local/share/io.strata.manager/imports/local-7bb6d497d6ee7e9a/config.json --host 127.0.0.1 --port 8080 --lazy",
+  "rocm_version": "6.0.2-115",
+  "rocm_smi_lib": "6.0.0",
+  "gpu": [
+   "00:02.0 VGA compatible controller [0300]: Intel Corporation Alder Lake-HX GT1 [UHD Graphics 770] [8086:4688] (rev 0c)",
+   "03:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)",
+   "09:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)"
+  ],
+  "power_cap_w": {
+   "hwmon": 0.19
+  }
+ },
+ "args": {
+  "base_url": "http://127.0.0.1:8080/v1",
+  "lengths": "16384",
+  "runs": 2,
+  "warmups": 1,
+  "max_tokens": 256,
+  "temperature": 0.0,
+  "model": null,
+  "tag": "attr-3A",
+  "outdir": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide/results",
+  "margin": 64,
+  "ctx_limit": 0,
+  "seed": 20261219,
+  "sample_period": 1.0,
+  "timeout": 900.0,
+  "container": "rocm6-ubuntu22",
+  "power_source": "auto",
+  "timings_probe": true,
+  "model_resolved": "qwen4-35b-a3b-ud-q4_k_xl"
+ },
+ "calibration": {
+  "tokens_per_char": 0.168,
+  "intercept": 22.0
+ },
+ "results": {
+  "16384": [
+   {
+    "ok": true,
+    "label": "timings-probe",
+    "probe": true,
+    "prompt_tokens": 16081,
+    "cached_tokens": 0,
+    "tokens": 12,
+    "finish_reason": "stop",
+    "ttft_s": 192.3025591609985,
+    "total_s": 192.30255953400047,
+    "server_timings": {
+     "prefill_tok_s": 1218.3,
+     "decode_tok_s": 59.6,
+     "prompt_ms": 13199.1,
+     "predicted_ms": 201.5,
+     "draft_n": 10,
+     "draft_accepted": 6
+    },
+    "power_avg_w": null,
+    "wh_per_1000tok": null,
+    "vram_peak_total_gb": null,
+    "prefill_client_tok_s": null,
+    "decode_client_tok_s": null
+   },
+   {
+    "ttft_s": 31.384407882000232,
+    "t_last_s": 30087.508659053,
+    "total_s": 31.649092073999782,
+    "tokens": 19,
+    "token_source": "usage",
+    "prompt_tokens": 16115,
+    "cached_tokens": 0,
+    "finish_reason": "stop",
+    "timings": {
+     "cache_n": 0,
+     "prompt_n": 16115,
+     "prompt_ms": 13186.9,
+     "prompt_per_token_ms": 0.818,
+     "prompt_per_second": 1222.0,
+     "predicted_n": 19,
+     "predicted_ms": 278.6,
+     "predicted_per_token_ms": 14.663,
+     "predicted_per_second": 68.2,
+     "draft_n": 15,
+     "draft_n_accepted": 11
+    },
+    "content_chars": 71,
+    "wall_s": 31.649355309000384,
+    "t_send": 30055.866188724,
+    "ok": true,
+    "label": "run 1/2",
+    "vram_peak_total_bytes": 28492066816,
+    "vram_peak_total_gb": 28.492066816,
+    "vram_peak_cards_gb": {
+     "card1": 13.593423872,
+     "card2": 14.898642944
+    },
+    "power_avg_w": 223.46428571428572,
+    "power_min_w": 126.0,
+    "power_max_w": 441.0,
+    "energy_wh": 1.9645834937342799,
+    "wh_per_1000tok": 103.39913124917263,
+    "prefill_client_tok_s": 513.4715321247902,
+    "decode_client_tok_s": 69.75055925146873,
+    "server_timings": {
+     "prompt_n": 16115,
+     "prompt_ms": 13186.9,
+     "prefill_tok_s": 1222.0,
+     "predicted_n": 19,
+     "predicted_ms": 278.6,
+     "decode_tok_s": 68.2,
+     "draft_n": 15,
+     "draft_accepted": 11
+    },
+    "telemetry_samples_in_window": 28
+   },
+   {
+    "ttft_s": 47.916706784999405,
+    "t_last_s": 30135.617999787,
+    "total_s": 48.103504352002346,
+    "tokens": 13,
+    "token_source": "usage",
+    "prompt_tokens": 16064,
+    "cached_tokens": 0,
+    "finish_reason": "stop",
+    "timings": {
+     "cache_n": 0,
+     "prompt_n": 16064,
+     "prompt_ms": 13179.4,
+     "prompt_per_token_ms": 0.82,
+     "prompt_per_second": 1218.9,
+     "predicted_n": 13,
+     "predicted_ms": 206.1,
+     "predicted_per_token_ms": 15.854,
+     "predicted_per_second": 63.1,
+     "draft_n": 11,
+     "draft_n_accepted": 7
+    },
+    "content_chars": 40,
+    "wall_s": 48.10376236400043,
+    "t_send": 30087.516157686,
+    "ok": true,
+    "label": "run 2/2",
+    "vram_peak_total_bytes": 28492443648,
+    "vram_peak_total_gb": 28.492443648,
+    "vram_peak_cards_gb": {
+     "card1": 13.593595904,
+     "card2": 14.898847744
+    },
+    "power_avg_w": 189.4047619047619,
+    "power_min_w": 129.0,
+    "power_max_w": 360.0,
+    "energy_wh": 2.5308560159102074,
+    "wh_per_1000tok": 194.6812319930929,
+    "prefill_client_tok_s": 335.24841496471385,
+    "decode_client_tok_s": 64.8174549264116,
+    "server_timings": {
+     "prompt_n": 16064,
+     "prompt_ms": 13179.4,
+     "prefill_tok_s": 1218.9,
+     "predicted_n": 13,
+     "predicted_ms": 206.1,
+     "decode_tok_s": 63.1,
+     "draft_n": 11,
+     "draft_accepted": 7
+    },
+    "telemetry_samples_in_window": 42
+   }
+  ]
+ },
+ "stats": {
+  "16384": {
+   "prefill": {
+    "n": 2,
+    "p50": 424.35997354475205,
+    "p95": 504.56037626678636,
+    "mean": 424.35997354475205,
+    "min": 335.24841496471385,
+    "max": 513.4715321247902
+   },
+   "decode": {
+    "n": 2,
+    "p50": 67.28400708894017,
+    "p95": 69.50390403521587,
+    "mean": 67.28400708894017,
+    "min": 64.8174549264116,
+    "max": 69.75055925146873
+   },
+   "vram_gb": {
+    "n": 2,
+    "p50": 28.492255231999998,
+    "p95": 28.4924248064,
+    "mean": 28.492255231999998,
+    "min": 28.492066816,
+    "max": 28.492443648
+   },
+   "wh1000": {
+    "n": 2,
+    "p50": 149.04018162113277,
+    "p95": 190.11712695589688,
+    "mean": 149.04018162113277,
+    "min": 103.39913124917263,
+    "max": 194.6812319930929
+   },
+   "server": {
+    "prefill": 1220.45,
+    "decode": 65.65,
+    "draft_acc_pct": 69.23076923076923
+   }
+  }
+ }
+}

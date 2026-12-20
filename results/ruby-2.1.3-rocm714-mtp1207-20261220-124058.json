@@ -1,0 +1,390 @@
+{
+ "tag": "ruby-2.1.3-rocm714-mtp1207",
+ "version": "1.0.0",
+ "env": {
+  "timestamp": "2026-12-20T12:40:58+03:00",
+  "guide_repo": {
+   "path": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide",
+   "head": "a6eee48",
+   "branch": "gfx906-perf-test"
+  },
+  "strata_repo": {
+   "path": "/home/ivan/ai/Strata-qwen4",
+   "head": "f73230dbd",
+   "branch": "gfx906-perf-test"
+  },
+  "server_pid": "225301",
+  "server_cmdline": "/usr/bin/pasta --config-net -t 127.0.0.1/8080-8080:8080-8080 --dns-forward 169.254.1.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1000/netns/netns-d359ed51-3501-a326-637a-d450670a8713 --map-guest-addr 169.254.1.2",
+  "rocm_version": null,
+  "rocm_smi_lib": "7.8.0",
+  "gpu": [
+   "00:02.0 VGA compatible controller [0300]: Intel Corporation Alder Lake-HX GT1 [UHD Graphics 770] [8086:4688] (rev 0c)",
+   "03:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)",
+   "09:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)"
+  ],
+  "power_cap_w": {
+   "hwmon": 0.19
+  }
+ },
+ "args": {
+  "base_url": "http://127.0.0.1:8080/v1",
+  "lengths": "16384,131072",
+  "runs": 5,
+  "warmups": 1,
+  "max_tokens": 256,
+  "temperature": 0.0,
+  "model": null,
+  "tag": "ruby-2.1.3-rocm714-mtp1207",
+  "outdir": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide/results",
+  "margin": 64,
+  "ctx_limit": 0,
+  "seed": 20261219,
+  "sample_period": 1.0,
+  "timeout": 900.0,
+  "container": "ruby-gfx906-measure5",
+  "power_source": "auto",
+  "timings_probe": true,
+  "model_resolved": "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+ },
+ "calibration": {
+  "tokens_per_char": 0.168,
+  "intercept": 22.0
+ },
+ "results": {
+  "16384": [
+   {
+    "ok": true,
+    "label": "timings-probe",
+    "probe": true,
+    "prompt_tokens": 16081,
+    "cached_tokens": null,
+    "tokens": 19,
+    "finish_reason": "stop",
+    "ttft_s": 35.71745380499851,
+    "total_s": 35.717454275998534,
+    "server_timings": {
+     "prefill_tok_s": null,
+     "decode_tok_s": 152.78161730937242,
+     "prompt_ms": 7208.879973,
+     "predicted_ms": 124.360511,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "power_avg_w": null,
+    "wh_per_1000tok": null,
+    "vram_peak_total_gb": null,
+    "prefill_client_tok_s": null,
+    "decode_client_tok_s": null
+   },
+   {
+    "ttft_s": 43.33357051100029,
+    "t_last_s": 10387.495344361,
+    "total_s": 43.45720544300093,
+    "tokens": 18,
+    "token_source": "usage",
+    "prompt_tokens": 16115,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 16115,
+     "cache_n": 0,
+     "prompt_ms": 7277.831552000001,
+     "predicted_n": 18,
+     "predicted_ms": 123.931672,
+     "predicted_per_second": 145.24132297674478,
+     "draft_accepted_per_cycle": 1.25
+    },
+    "content_chars": 71,
+    "wall_s": 43.457595828000194,
+    "t_send": 10344.037843783,
+    "ok": true,
+    "label": "run 1/5",
+    "vram_peak_total_bytes": 29433630720,
+    "vram_peak_total_gb": 29.43363072,
+    "vram_peak_cards_gb": {
+     "card1": 14.550085632,
+     "card2": 14.883545088
+    },
+    "power_avg_w": 290.3157894736842,
+    "power_min_w": 164.0,
+    "power_max_w": 408.0,
+    "energy_wh": 3.504562844842823,
+    "wh_per_1000tok": 194.6979358246013,
+    "prefill_client_tok_s": 371.8825799482455,
+    "decode_client_tok_s": 137.17413708970614,
+    "server_timings": {
+     "prompt_n": 16115,
+     "prompt_ms": 7277.831552000001,
+     "prefill_tok_s": null,
+     "predicted_n": 18,
+     "predicted_ms": 123.931672,
+     "decode_tok_s": 145.24132297674478,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 38
+   },
+   {
+    "ttft_s": 38.71009516800041,
+    "t_last_s": 10426.334116169,
+    "total_s": 38.837645577999865,
+    "tokens": 18,
+    "token_source": "usage",
+    "prompt_tokens": 16064,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 16064,
+     "cache_n": 0,
+     "prompt_ms": 7514.947753,
+     "predicted_n": 18,
+     "predicted_ms": 127.89974600000001,
+     "predicted_per_second": 140.73522866886694,
+     "draft_accepted_per_cycle": 1.25
+    },
+    "content_chars": 74,
+    "wall_s": 38.83800782000071,
+    "t_send": 10387.496193027,
+    "ok": true,
+    "label": "run 2/5",
+    "vram_peak_total_bytes": 29433630720,
+    "vram_peak_total_gb": 29.43363072,
+    "vram_peak_cards_gb": {
+     "card1": 14.550085632,
+     "card2": 14.883545088
+    },
+    "power_avg_w": 300.52941176470586,
+    "power_min_w": 165.0,
+    "power_max_w": 385.0,
+    "energy_wh": 3.242212123404961,
+    "wh_per_1000tok": 180.12289574472004,
+    "prefill_client_tok_s": 414.9821882452839,
+    "decode_client_tok_s": 132.99123398455671,
+    "server_timings": {
+     "prompt_n": 16064,
+     "prompt_ms": 7514.947753,
+     "prefill_tok_s": null,
+     "predicted_n": 18,
+     "predicted_ms": 127.89974600000001,
+     "decode_tok_s": 140.73522866886694,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 34
+   },
+   {
+    "ttft_s": 7.657349330998841,
+    "t_last_s": 10434.116840417,
+    "total_s": 7.781793281999853,
+    "tokens": 19,
+    "token_source": "usage",
+    "prompt_tokens": 16181,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 16181,
+     "cache_n": 0,
+     "prompt_ms": 7648.98607,
+     "predicted_n": 19,
+     "predicted_ms": 124.783969,
+     "predicted_per_second": 152.26314848183745,
+     "draft_accepted_per_cycle": 1.7142857142857142
+    },
+    "content_chars": 75,
+    "wall_s": 7.782113905999722,
+    "t_send": 10426.33483086,
+    "ok": true,
+    "label": "run 3/5",
+    "vram_peak_total_bytes": 29433630720,
+    "vram_peak_total_gb": 29.43363072,
+    "vram_peak_cards_gb": {
+     "card1": 14.550085632,
+     "card2": 14.883545088
+    },
+    "power_avg_w": 317.2857142857143,
+    "power_min_w": 164.0,
+    "power_max_w": 362.0,
+    "energy_wh": 0.6858759914771977,
+    "wh_per_1000tok": 36.09873639353672,
+    "prefill_client_tok_s": 2113.1333181438276,
+    "decode_client_tok_s": 144.3924864997559,
+    "server_timings": {
+     "prompt_n": 16181,
+     "prompt_ms": 7648.98607,
+     "prefill_tok_s": null,
+     "predicted_n": 19,
+     "predicted_ms": 124.783969,
+     "decode_tok_s": 152.26314848183745,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 7
+   },
+   {
+    "ttft_s": 7.713258244000826,
+    "t_last_s": 10441.926956162,
+    "total_s": 7.80892183800097,
+    "tokens": 13,
+    "token_source": "usage",
+    "prompt_tokens": 16197,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 16197,
+     "cache_n": 0,
+     "prompt_ms": 7705.7458719999995,
+     "predicted_n": 13,
+     "predicted_ms": 95.94399800000001,
+     "predicted_per_second": 135.49570865287478,
+     "draft_accepted_per_cycle": 1.1666666666666667
+    },
+    "content_chars": 46,
+    "wall_s": 7.809358018001149,
+    "t_send": 10434.117684398,
+    "ok": true,
+    "label": "run 4/5",
+    "vram_peak_total_bytes": 29433630720,
+    "vram_peak_total_gb": 29.43363072,
+    "vram_peak_cards_gb": {
+     "card1": 14.550085632,
+     "card2": 14.883545088
+    },
+    "power_avg_w": 224.14285714285714,
+    "power_min_w": 109.0,
+    "power_max_w": 352.0,
+    "energy_wh": 0.48622550516840485,
+    "wh_per_1000tok": 37.40196193603114,
+    "prefill_client_tok_s": 2099.890796810493,
+    "decode_client_tok_s": 124.9823983118867,
+    "server_timings": {
+     "prompt_n": 16197,
+     "prompt_ms": 7705.7458719999995,
+     "prefill_tok_s": null,
+     "predicted_n": 13,
+     "predicted_ms": 95.94399800000001,
+     "decode_tok_s": 135.49570865287478,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 7
+   },
+   {
+    "ttft_s": 7.692205601999376,
+    "t_last_s": 10449.740515313,
+    "total_s": 7.81264930100042,
+    "tokens": 19,
+    "token_source": "usage",
+    "prompt_tokens": 16110,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 16110,
+     "cache_n": 0,
+     "prompt_ms": 7684.300673,
+     "predicted_n": 19,
+     "predicted_ms": 120.81815,
+     "predicted_per_second": 157.26113998600377,
+     "draft_accepted_per_cycle": 1.7142857142857142
+    },
+    "content_chars": 75,
+    "wall_s": 7.8129661430011765,
+    "t_send": 10441.927625256,
+    "ok": true,
+    "label": "run 5/5",
+    "vram_peak_total_bytes": 29433630720,
+    "vram_peak_total_gb": 29.43363072,
+    "vram_peak_cards_gb": {
+     "card1": 14.550085632,
+     "card2": 14.883545088
+    },
+    "power_avg_w": 270.42857142857144,
+    "power_min_w": 168.0,
+    "power_max_w": 406.0,
+    "energy_wh": 0.5869025757421122,
+    "wh_per_1000tok": 30.889609249584858,
+    "prefill_client_tok_s": 2094.327795374145,
+    "decode_client_tok_s": 149.14928355744468,
+    "server_timings": {
+     "prompt_n": 16110,
+     "prompt_ms": 7684.300673,
+     "prefill_tok_s": null,
+     "predicted_n": 19,
+     "predicted_ms": 120.81815,
+     "decode_tok_s": 157.26113998600377,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 7
+   }
+  ],
+  "131072": [
+   {
+    "error": "HTTP 400: {\"error\":{\"message\":\"This model's maximum context length is 131072 tokens, and a reply needs at least 8 of them. However, your messages resulted in 132739 tokens. Please reduce the length of the messa",
+    "total_s": 0.05448479000006046,
+    "ok": false,
+    "label": "run 1/5"
+   },
+   {
+    "error": "HTTP 400: {\"error\":{\"message\":\"This model's maximum context length is 131072 tokens, and a reply needs at least 8 of them. However, your messages resulted in 132465 tokens. Please reduce the length of the messa",
+    "total_s": 0.060958649999520276,
+    "ok": false,
+    "label": "run 2/5"
+   },
+   {
+    "error": "HTTP 400: {\"error\":{\"message\":\"This model's maximum context length is 131072 tokens, and a reply needs at least 8 of them. However, your messages resulted in 132485 tokens. Please reduce the length of the messa",
+    "total_s": 0.05601285600096162,
+    "ok": false,
+    "label": "run 3/5"
+   },
+   {
+    "error": "HTTP 400: {\"error\":{\"message\":\"This model's maximum context length is 131072 tokens, and a reply needs at least 8 of them. However, your messages resulted in 132203 tokens. Please reduce the length of the messa",
+    "total_s": 0.05590238699915062,
+    "ok": false,
+    "label": "run 4/5"
+   },
+   {
+    "error": "HTTP 400: {\"error\":{\"message\":\"This model's maximum context length is 131072 tokens, and a reply needs at least 8 of them. However, your messages resulted in 132129 tokens. Please reduce the length of the messa",
+    "total_s": 0.05570160000024771,
+    "ok": false,
+    "label": "run 5/5"
+   }
+  ]
+ },
+ "stats": {
+  "16384": {
+   "prefill": {
+    "n": 5,
+    "p50": 2094.327795374145,
+    "p95": 2110.484813877161,
+    "mean": 1418.8433357043991,
+    "min": 371.8825799482455,
+    "max": 2113.1333181438276
+   },
+   "decode": {
+    "n": 5,
+    "p50": 137.17413708970614,
+    "p95": 148.1979241459069,
+    "mean": 137.73790788867,
+    "min": 124.9823983118867,
+    "max": 149.14928355744468
+   },
+   "vram_gb": {
+    "n": 5,
+    "p50": 29.43363072,
+    "p95": 29.43363072,
+    "mean": 29.433630720000004,
+    "min": 29.43363072,
+    "max": 29.43363072
+   },
+   "wh1000": {
+    "n": 5,
+    "p50": 37.40196193603114,
+    "p95": 191.78292780862506,
+    "mean": 95.8422278296948,
+    "min": 30.889609249584858,
+    "max": 194.6979358246013
+   },
+   "server": null
+  }
+ }
+}
