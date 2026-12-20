@@ -1,0 +1,34 @@
+name: Submit Benchmark / Отправить свои замеры (gfx906)
+description: Share bench-gfx906-matrix.py results from another gfx906 setup (MI60, 3x/4x MI50, Radeon VII, DDR5) / Поделиться замерами
+labels: ["benchmark"]
+body:
+  - type: textarea
+    id: setup
+    attributes:
+      label: Hardware setup / Конфигурация железа
+      description: GPU model and count, HBM2 size, CPU, RAM size and frequency, BIOS power limit. / Модель и кол-во GPU, объём HBM2, CPU, объём и частота RAM, BIOS power limit.
+      placeholder: "e.g. 1x MI60 32GB gfx906, Ryzen 5 5600, 32GB DDR4-3200, BIOS PL 220W"
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: Software / Движок и версия
+      description: Engine and version (Strata R=2 or Ruby 2.1.3+), model quantization, KV cache, MTP file. / Движок и версия, квантование модели и KV-кэша, файл MTP.
+      placeholder: "e.g. Strata f73230dbd + gfx906 patch (R=2), UD-Q3_K_XL, kv q4_0, native MTP"
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Metrics / Замеры
+      description: P50 / P95 summary (Prefill tok/s, Decode tok/s, TTFT, VRAM peak, power) with cached_tokens == 0; attach raw JSON/MD artifacts from scripts/bench-gfx906-matrix.py. / Сводка P50/P95 и артефакты.
+      placeholder: |
+        Prefill P50/P95: ... tok/s
+        Decode P50/P95: ... tok/s
+        TTFT: ... ms
+        VRAM peak: ... GB
+        Power: ... W
+        (attach results/*.json)
+    validations:
+      required: true

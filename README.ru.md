@@ -9,6 +9,8 @@
 ![GPU 2x MI50 gfx906](https://img.shields.io/badge/GPU-2x_MI50_gfx906-760902.svg)
 ![Ubuntu 26.04](https://img.shields.io/badge/Ubuntu-26.04-E95420.svg?logo=ubuntu&logoColor=white)
 
+> **Подробный разбор архитектуры и замеров на Хабре:** [Часть 1 — 32 ГБ HBM2 за 32 тыс. ₽: Strata и Qwen4-35B-A3B на 131K](https://habr.com/ru/articles/1118624/) · [Часть 2 — Тюнинг wave64, 256K в HBM2 и переход на Ruby 2.1.3 (137–148 ток/с, контекст 1M)](https://habr.com/ru/articles/1122692/)
+
 Практическое руководство по запуску стека **Strata** (собственная сборка под `gfx906`) с моделью **Qwen4-35B-A3B (UD-Q4_K_XL)**, **нативным MTP-драфтером**, **GPU-энкодером зрения**, **Strata Manager**, **Hermes Agent** и **Hermes Desktop** на связке из двух AMD Radeon Instinct MI50 16 ГБ (`gfx906` / Vega 20, перешитый BIOS, лимит 190 Вт) под управлением Ubuntu 26.04.
 
 **Покрыты два инференс-стека для этой связки 2× MI50:** ① **Strata** (ROCm 6.0.2, `gfx906`-патч с wave64 `R=2`) — продакшн-стандарт с серверной телеметрией; ② **Ruby 2.1.3** (ROCm 7.14 + MTP-1207) — **137–148 tok/s** decode, до **1M контекста** (KV-оффлоад в RAM). Полное сравнение движков: [results/ARTICLE_BENCHMARKS.md](results/ARTICLE_BENCHMARKS.md).

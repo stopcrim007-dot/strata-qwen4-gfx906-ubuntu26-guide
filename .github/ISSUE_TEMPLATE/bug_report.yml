@@ -1,0 +1,44 @@
+name: Bug Report / Проблема с запуском
+description: Report a build, runtime, or configuration issue on gfx906 / Сообщить об ошибке сборки или запуска
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine / Движок
+      description: Which engine or toolchain is affected? / Какой движок или инструментарий затронут?
+      options:
+        - "Strata (ROCm 6.0.2)"
+        - "Ruby 2.1.3 (ROCm 7.14)"
+        - "Strata Manager / Hermes"
+        - "Other"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware / Железо
+      description: GPU model (MI50 / MI60 / Radeon VII / Pro VII), number of cards, VBIOS firmware, RAM size and frequency, Ubuntu version. / Модель GPU, количество карт, прошивка VBIOS, объём и частота RAM, версия Ubuntu.
+      placeholder: "e.g. 2x MI50 16GB gfx906, flashed BIOS 190W, 64GB DDR4-2400, Ubuntu 26.04"
+    validations:
+      required: true
+  - type: input
+    id: step
+    attributes:
+      label: Step / Шаг
+      description: At which step of the runbook did the problem occur, and what exactly happened? / На каком шаге ранбука возникла проблема и что именно произошло?
+      placeholder: "e.g. Step 7 (materialize-config) — engine fails to start with ..."
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics / Диагностика
+      description: Output of `rocminfo | grep gfx906`, `ss -ltnp | grep 8080`, `cat /sys/class/drm/card*/device/mem_info_vram_used`, and error logs. / Вывод этих команд и логи ошибки.
+      placeholder: |
+        rocminfo | grep gfx906
+        ss -ltnp | grep 8080
+        cat /sys/class/drm/card*/device/mem_info_vram_used
+        <error logs>
+    validations:
+      required: true
