@@ -129,7 +129,7 @@ mkdir -p "$HOME/ai"
 git clone https://github.com/Niko1221/Strata.git "$HOME/ai/Strata-qwen4"
 ```
 
-Примените патч из этого репозитория (5 файлов — обязательно для `gfx906`):
+Примените патч из этого репозитория (6 файлов — обязательно для `gfx906`):
 
 ```bash
 git -C "$HOME/ai/Strata-qwen4" apply "$PWD/patches/gfx906-qwen4-build.patch"
@@ -142,6 +142,7 @@ git -C "$HOME/ai/Strata-qwen4" apply "$PWD/patches/gfx906-qwen4-build.patch"
 | `engine/src/inkling2/CMakeLists.txt` | пропуск подкаталога `cuda/` при `STRATA_HIP_GFX906=ON` | CUDA-подграф не компилируется для gfx906 |
 | `terminal/tools/vision/own/cpu_caps.h` | `c.f16c = 1;` | FP16-конверсии в энкодере зрения |
 | `terminal/tools/vision/own/vit_gpu.cu` | `#define HIPBLAS_V2 1` | hipBLASLt v2 API |
+| `engine/src/kernels/cuda/native_mmvq.cu` | runtime-диспетчер `STRATA_MMVQ_WAVE_R` (wave64-ядро: 1/2/4 строки на поток, tail-guarded) | развёртка wave64 R=2 — оптимум Decode Замера №3; R=4 не даёт прибавки |
 
 **Внутри контейнера** (`distrobox enter rocm6-ubuntu22`):
 
@@ -465,7 +466,7 @@ cat /sys/class/drm/card*/device/mem_info_vram_total
 
 ### Запуск с контекстом 256K (UD-Q3_K_XL)
 
-Стандартная карточка — Q4_K_XL @ 131K. Режим 256K поднимается на UD-Q3_K_XL (веса ~19,6 ГБ против ~24,7 ГБ): тот же пайплайн паков (этапы 4–5), но в папке квантования `UD-Q3_K_XL`; в конфиге карточки меняются только пути к модели и `--max-context 262144` (`--kv q4_0` и MTP-пак — без изменений). Ожидаемый расход HBM2: ~26,1 ГиБ. Замерено (Замер №4, «тихий движок»): prefill P50 1305,5 tok/s на 256K, decode 56,0 tok/s.
+Стандартная карточка — Q4_K_XL @ 131K. Режим 256K поднимается на UD-Q3_K_XL (веса ~19,6 ГБ против ~24,7 ГБ): тот же пайплайн паков (этапы 4–5), но в папке квантования `UD-Q3_K_XL`; в конфиге карточки меняются только пути к модели и `--max-context 262144` (`--kv q4_0` и MTP-пак — без изменений). Замерено (Замер №4, «тихий движок»): prefill P50 1305,5 tok/s на 256K, decode 56,0 tok/s, **VRAM пик 28,02 ГБ**.
 
 ---
 
@@ -494,36 +495,74 @@ MTP: 70,5% принятых draft-токенов на выборке из 183 т
 
 ---
 
-## Два класса движков: Strata (А) vs Ruby 2.1.3 (Б)
+## Известные ограничения и Troubleshooting
 
-Все замеры, методика и артефакты: [`results/ARTICLE_BENCHMARKS.md`](results/ARTICLE_BENCHMARKS.md). Одинаковые веса, корпус (seed 20261219), harness и протокол «тихий движок».
-
-- **Класс А — `Strata`** (ROCm 6.0.2 + gfx906-патч, 100% весов в HBM2): рабочий стандарт продакшна — стабильность, серверная телеметрия (`timings`, draft-accept), задокументированный runtime-конфиг. Контекст **131K–256K**.
-- **Класс Б — `Ruby 2.1.3`** (ROCm 7.14 nightly gfx906, `g9-server`, новая голова MTP-1207 `mtp-Qwen4-35B-A3B-1207-Q8_0.gguf`): **2,1–2,2× decode** и **+22–72% prefill** на тех же весах; контекст **16K–1M** (до 1M с выгрузкой KV в DDR4). Цена: нет серверной телеметрии, ROCm nightly.
-
-| Метрика (P50) | Strata 16K | Ruby 16K | Δ | Strata 131K | Ruby 131K | Δ |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Prefill, tok/s | 1215,7 | **2094,3** | +72,3% | 1454,7 | **1770,4** | +21,7% |
-| Decode, tok/s | 64,9 | **137,2** | +111,4% | 57,5 | **124,6** | +116,7% |
-| TTFT, с | 13,3 | **7,7** | −42% | 89,7 | **73,6** | −18% |
-| VRAM пик, ГБ | 28,49 | 29,43 | +0,94 | 28,50 | 31,50 | +3,00 |
-
-**Вывод.** Для продакшна **рабочим стандартом остаётся Strata** (стабильность, серверная телеметрия, задокументированный runtime-конфиг); **Ruby 2.1.3 — референс следующего шага gfx906-производительности**: быстрее decode/prefill и на порядок больше контекст, ценой телеметрии и ROCm вне релизного цикла.
+1. **Порт 8080 эксклюзивен.** Если Manager сообщает о занятом порте, проверьте зависшие процессы: `ss -ltnp | grep 8080`.
+2. **Не переиспользуйте старую обёртку** (`~/ai/Strata/terminal/engine/strata`): она фильтрует `--mtp` и инъектирует DFlash2 — нативный MTP молча отключится.
+3. **Полная сборка падает** на тест-бинарнике `native_moe_gated_test` (линковка под gfx906) — собирайте только `--target strata strata-device`.
+4. **`iq_pack.py` без `--compat-bf16`** падает с ошибкой про BF16 на 302 служебных тензорах.
+5. **Без явного `--max-context`** движок на первом запуске режет контекст до 32 768.
+6. **Запуск Strata Manager не загружает модель в VRAM автоматически.** Запуск самого менеджера оставляет карточку в lazy-состоянии: `strata.bin` поднимается либо кнопкой **Start** («Запустить») на карточке в GUI, либо первым запросом на `/v1/chat/completions` (сервер стартует с `--lazy`). Дождитесь загрузки движка перед замерами и первой агентской сессией.
+7. **`gpu: "0,1"` строкой** — активируется только GPU[0]; нужен массив `[0, 1]`.
+8. **`args` ≠ `args_written`** — сервер читает `args_written`; при ручном редактировании конфига правьте оба.
+9. **`tools/qwen4_neutral_profile.py`** — путь позиционный (`--out` создаст мусорный файл), а выход (81 944 B) отличается от проверенного профиля; используйте `scripts/make-expert-profile.py`.
+10. **В системном `python3` нет numpy** — все утилиты из `terminal/tools/` запускайте через `terminal/.venv/bin/python`.
+11. **«Repair» / «Обновить движок» в Manager** перезаписывает обёртку — см. этап 7.
+12. **`rocm-smi --showmemuse` на gfx906 не работает** (`Memory Activity: N/A`) — читайте `/sys/class/drm/card*/device/mem_info_vram_used`.
+13. **Диск:** после проверки `trunk40` шард 1 (~23 ГиБ) можно заархивировать; шард 2 нужен при каждом запуске (`--ple-gguf`).
 
 ---
 
-## Опционально: Ruby 2.1.3 — альтернативный движок на ROCm 7.14
+## Структура репозитория
 
-Distrobox и сборка не нужны: образ `ghcr.io/g0ldd1/ruby-gfx906:2.1.3` содержит ядра gfx906 под ROCm 7.14 nightly. Порт 8080 эксклюзивен — сначала остановите карточку Strata (этап 9, правило 1).
+```
+├── README.md                        # English
+├── README.ru.md                     # Русский (этот файл)
+├── LICENSE                          # MIT
+├── patches/
+│   └── gfx906-qwen4-build.patch     # 6 патчей сборки Strata под gfx906 (этап 2; включая wave64 R=2)
+├── results/
+│   ├── ARTICLE_BENCHMARKS.md         # все замеры: Strata, Ruby 2.1.3, лестница контекста, 1M
+│   └── ruby-*.md / ruby-*.json       # артефакты замеров (P50/P95, VRAM, мощность)
+└── scripts/
+    ├── strata-wrapper.sh            # обёртка движка (этап 6)
+    ├── strata-vision-hip-wrapper.sh # обёртка vision-энкодера (этап 6)
+    ├── bench-gfx906-matrix.py          # harness замеров (артефакты results/)
+    ├── make-expert-profile.py       # expert-profile 40×256, ровно 40 984 B (этап 5.4)
+    ├── qwen4-card-config.json       # шаблон конфига карточки (плейсхолдер __HOME__)
+    ├── materialize-config.py        # материализация конфига + 3 инварианта (этап 7)
+    ├── write-manager-settings.py    # merge в ~/.config/strata/settings.json (этап 7)
+    └── launch-desktop.sh            # запуск Hermes Desktop (этап 8)
+```
+
+---
+
+## Сравнение с Ruby 2.1.3 (ROCm 7.14 + MTP 1207)
+
+Основной стек гайда — **Strata** (ROCm 6.0.2, wave64 R=2): рабочий стандарт продакшна — стабильность, серверная телеметрия (`timings`, draft-accept), задокументированный runtime-конфиг, контекст 131K–256K. **Ruby 2.1.3** (`g9-server`, ROCm 7.14 nightly gfx906, новая голова MTP-1207 `mtp-Qwen4-35B-A3B-1207-Q8_0.gguf`) — референс следующего шага gfx906-производительности: **2,1–2,2× decode** и **+22–72% prefill** на тех же весах, контекст **16K–1M**. Полный отчёт, методика и артефакты: [`results/ARTICLE_BENCHMARKS.md`](results/ARTICLE_BENCHMARKS.md).
+
+Все замеры (P50; одинаковые веса, корпус seed 20261219, harness, протокол «тихий движок»):
+
+| Длина | Движок | Веса | KV | Prefill, tok/s | Decode, tok/s | VRAM пик, ГБ | Примечание |
+| :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| 16K | Strata 6.0.2 | Q4_K_XL | HBM2 q4_0 | 1215,7 | 64,9 | 28,49 | серверная телеметрия |
+| 16K | Ruby 2.1.3 | Q4_K_XL | HBM2 q8_0 | **2094,3** | **137,2** | 29,43 | +72,3% / +111,4% |
+| 131K | Strata 6.0.2 | Q4_K_XL | HBM2 q4_0 | 1454,7 | 57,5 | 28,50 |  |
+| 131K | Ruby 2.1.3 | Q4_K_XL | HBM2 q8_0 | **1770,4** | **124,6** | 31,50 | +21,7% / +116,7% |
+| 256K | Strata 6.0.2 | Q3_K_XL | HBM2 q4_0 | 1305,5 | 56,0 | 28,02 | макс. контекст Strata |
+| 315K | Ruby 2.1.3 | Q4_K_XL | HBM2 q8_0 | 1362,5 | 96,9 | 31,85 | потолок Q4 в HBM2: 325 632 |
+| 500K | Ruby 2.1.3 | Q3_K_XL | HBM2 q8_0 | 1806,5 | 72,3 | 30,31 | потолок Q3 в HBM2: 634 880 |
+| 980K | Ruby 2.1.3 | Q3_K_XL | **DDR4** | 541,0 | 73,7 | 23,57 | KV→RAM 15,5 ГБ/слот; потолок 1 048 576 |
+
+Для тех, кому не нужен GUI Strata Manager — один podman-контейнер, без Distrobox и сборки (образ содержит ядра gfx906 под ROCm 7.14 nightly). Порт 8080 эксклюзивен: сначала остановите карточку Strata (этап 9, правило 1).
 
 ```bash
-# 1. Новая MTP-голова (с Замера №5) — положите её рядом с шардами модели:
+# MTP-1207 head — положите рядом с шардами модели (sha256 da9dd83a…265, ~873 МиБ):
 D="$HOME/ai/Strata-data/models/Qwen4-35B-A3B-UD-Q4_K_XL"
 curl -L --fail -C - -o "$D/mtp-Qwen4-35B-A3B-1207-Q8_0.gguf" \
   "https://huggingface.co/Goldd1/Qwen4-35B-A3B-MTP-GGUF/resolve/main/mtp-Qwen4-35B-A3B-1207-Q8_0.gguf"
-# sha256: da9dd83a653cb3cc92aa60e8dee2feacc6ac3ea6204912f5480c2b093f8ae265 (~873 МиБ)
 
-# 2. Запуск (Q4_K_XL @ 131K — прямое сопоставление с карточкой Strata):
+# Запуск (Q4_K_XL @ 131K):
 podman run -d --name ruby-qwen4 \
   --device=/dev/kfd --device=/dev/dri \
   --group-add keep-groups --security-opt seccomp=unconfined \
@@ -539,56 +578,8 @@ podman run -d --name ruby-qwen4 \
 curl -s http://127.0.0.1:8080/v1/models
 ```
 
-Потолки контекста на 2× MI50 (`G9_SPLIT=1,0`, KV q8_0, замерено):
-
-| Квант | Потолок ctx в HBM2 | Замеренный prefill |
-| :--- | ---: | ---: |
-| UD-Q4_K_XL | 325 632 | 1362,5 tok/s @ 315K |
-| UD-Q3_K_XL | 634 880 | 1806,5 tok/s @ 500K |
-| UD-Q3_K_XL + KV→DDR4 | 1 048 576 | 541,0 tok/s @ 980K |
-
 > [!WARNING]
-> **Вынос KV-кэша в системную RAM (контекст 1M) включается через `-e G9_KV_HOST=1`** — CLI-флаг `--kv-host` отклоняется парсером аргументов `g9-server` 2.1.3 (`unknown arg --kv-host`). Для 1M: смонтируйте `UD-Q3_K_XL`, добавьте `-e CTX=1048576 -e G9_KV_HOST=1`; расход host-RAM ~15,5 ГБ на слот (q8_0), prefill падает до ~541 tok/s (KV читается по PCIe).
-
----
-
-## Известные ограничения и Troubleshooting
-
-1. **Порт 8080 эксклюзивен.** Если Manager сообщает о занятом порте, проверьте зависшие процессы: `ss -ltnp | grep 8080`.
-2. **Не переиспользуйте старую обёртку** (`~/ai/Strata/terminal/engine/strata`): она фильтрует `--mtp` и инъектирует DFlash2 — нативный MTP молча отключится.
-3. **Полная сборка падает** на тест-бинарнике `native_moe_gated_test` (линковка под gfx906) — собирайте только `--target strata strata-device`.
-4. **`iq_pack.py` без `--compat-bf16`** падает с ошибкой про BF16 на 302 служебных тензорах.
-5. **Без явного `--max-context`** движок на первом запуске режет контекст до 32 768.
-6. **`gpu: "0,1"` строкой** — активируется только GPU[0]; нужен массив `[0, 1]`.
-7. **`args` ≠ `args_written`** — сервер читает `args_written`; при ручном редактировании конфига правьте оба.
-8. **`tools/qwen4_neutral_profile.py`** — путь позиционный (`--out` создаст мусорный файл), а выход (81 944 B) отличается от проверенного профиля; используйте `scripts/make-expert-profile.py`.
-9. **В системном `python3` нет numpy** — все утилиты из `terminal/tools/` запускайте через `terminal/.venv/bin/python`.
-10. **«Repair» / «Обновить движок» в Manager** перезаписывает обёртку — см. этап 7.
-11. **`rocm-smi --showmemuse` на gfx906 не работает** (`Memory Activity: N/A`) — читайте `/sys/class/drm/card*/device/mem_info_vram_used`.
-12. **Диск:** после проверки `trunk40` шард 1 (~23 ГиБ) можно заархивировать; шард 2 нужен при каждом запуске (`--ple-gguf`).
-
----
-
-## Структура репозитория
-
-```
-├── README.md                        # English
-├── README.ru.md                     # Русский (этот файл)
-├── LICENSE                          # MIT
-├── patches/
-│   └── gfx906-qwen4-build.patch     # 5 патчей сборки Strata под gfx906 (этап 2)
-├── results/
-│   ├── ARTICLE_BENCHMARKS.md         # все замеры: Strata, Ruby 2.1.3, лестница контекста, 1M
-│   └── ruby-*.md / ruby-*.json       # артефакты замеров (P50/P95, VRAM, мощность)
-└── scripts/
-    ├── strata-wrapper.sh            # обёртка движка (этап 6)
-    ├── strata-vision-hip-wrapper.sh # обёртка vision-энкодера (этап 6)
-    ├── make-expert-profile.py       # expert-profile 40×256, ровно 40 984 B (этап 5.4)
-    ├── qwen4-card-config.json       # шаблон конфига карточки (плейсхолдер __HOME__)
-    ├── materialize-config.py        # материализация конфига + 3 инварианта (этап 7)
-    ├── write-manager-settings.py    # merge в ~/.config/strata/settings.json (этап 7)
-    └── launch-desktop.sh            # запуск Hermes Desktop (этап 8)
-```
+> **Вынос KV-кэша в системную RAM (контекст 1M) включается через `-e G9_KV_HOST=1`** — CLI-флаг `--kv-host` отклоняется парсером аргументов `g9-server` 2.1.3 (`unknown arg --kv-host`). Для 1M: смонтируйте `UD-Q3_K_XL` и добавьте `-e CTX=1048576 -e G9_KV_HOST=1`; расход host-RAM ~15,5 ГБ на слот (q8_0), prefill падает до ~541 tok/s (KV читается по PCIe).
 
 ## Лицензия
 
