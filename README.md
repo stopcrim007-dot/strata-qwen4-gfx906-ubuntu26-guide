@@ -564,7 +564,7 @@ D="$HOME/ai/Strata-data/models/Qwen4-35B-A3B-UD-Q4_K_XL"
 curl -L --fail -C - -o "$D/mtp-Qwen4-35B-A3B-1207-Q8_0.gguf" \
   "https://huggingface.co/Goldd1/Qwen4-35B-A3B-MTP-GGUF/resolve/main/mtp-Qwen4-35B-A3B-1207-Q8_0.gguf"
 
-# Запуск (Q4_K_XL @ 131K):
+# Launch (Q4_K_XL @ 131K):
 podman run -d --name ruby-qwen4 \
   --device=/dev/kfd --device=/dev/dri \
   --group-add keep-groups --security-opt seccomp=unconfined \
