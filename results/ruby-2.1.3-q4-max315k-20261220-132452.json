@@ -1,0 +1,214 @@
+{
+ "tag": "ruby-2.1.3-q4-max315k",
+ "version": "1.0.0",
+ "env": {
+  "timestamp": "2026-12-20T13:24:52+03:00",
+  "guide_repo": {
+   "path": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide",
+   "head": "b6fbf92",
+   "branch": "gfx906-perf-test"
+  },
+  "strata_repo": {
+   "path": "/home/ivan/ai/Strata-qwen4",
+   "head": "f73230dbd",
+   "branch": "gfx906-perf-test"
+  },
+  "server_pid": "296065",
+  "server_cmdline": "/usr/bin/pasta --config-net -t 127.0.0.1/8080-8080:8080-8080 --dns-forward 169.254.1.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1000/netns/netns-669d0fdc-9761-213a-710d-107cff95bed0 --map-guest-addr 169.254.1.2",
+  "rocm_version": null,
+  "rocm_smi_lib": "7.8.0",
+  "gpu": [
+   "00:02.0 VGA compatible controller [0300]: Intel Corporation Alder Lake-HX GT1 [UHD Graphics 770] [8086:4688] (rev 0c)",
+   "03:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)",
+   "09:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)"
+  ],
+  "power_cap_w": {
+   "hwmon": 0.19
+  }
+ },
+ "args": {
+  "base_url": "http://127.0.0.1:8080/v1",
+  "lengths": "315000",
+  "runs": 2,
+  "warmups": 1,
+  "max_tokens": 256,
+  "temperature": 0.0,
+  "model": null,
+  "tag": "ruby-2.1.3-q4-max315k",
+  "outdir": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide/results",
+  "margin": 64,
+  "ctx_limit": 0,
+  "seed": 20261219,
+  "sample_period": 1.0,
+  "timeout": 900.0,
+  "container": "ruby-gfx906-ladder",
+  "power_source": "auto",
+  "timings_probe": true,
+  "model_resolved": "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+ },
+ "calibration": {
+  "tokens_per_char": 0.168,
+  "intercept": 22.0
+ },
+ "results": {
+  "315000": [
+   {
+    "ok": true,
+    "label": "timings-probe",
+    "probe": true,
+    "prompt_tokens": 314995,
+    "cached_tokens": null,
+    "tokens": 18,
+    "finish_reason": "stop",
+    "ttft_s": 231.83298943699992,
+    "total_s": 231.83299011599956,
+    "server_timings": {
+     "prefill_tok_s": null,
+     "decode_tok_s": 116.71008357421051,
+     "prompt_ms": 171327.519437,
+     "predicted_ms": 154.228319,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "power_avg_w": null,
+    "wh_per_1000tok": null,
+    "vram_peak_total_gb": null,
+    "prefill_client_tok_s": null,
+    "decode_client_tok_s": null
+   },
+   {
+    "ttft_s": 232.51021583700094,
+    "t_last_s": 13761.295807113,
+    "total_s": 232.66819224600113,
+    "tokens": 18,
+    "token_source": "usage",
+    "prompt_tokens": 314896,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 314896,
+     "cache_n": 0,
+     "prompt_ms": 170712.91316,
+     "predicted_n": 18,
+     "predicted_ms": 158.311083,
+     "predicted_per_second": 113.70018863429796,
+     "draft_accepted_per_cycle": 1.25
+    },
+    "content_chars": 71,
+    "wall_s": 232.67332307200013,
+    "t_send": 13528.622546203,
+    "ok": true,
+    "label": "run 1/2",
+    "vram_peak_total_bytes": 31845408768,
+    "vram_peak_total_gb": 31.845408768,
+    "vram_peak_cards_gb": {
+     "card1": 15.89229568,
+     "card2": 15.953113088
+    },
+    "power_avg_w": 294.20588235294116,
+    "power_min_w": 144.0,
+    "power_max_w": 404.0,
+    "energy_wh": 19.014961198441316,
+    "wh_per_1000tok": 1056.3867332467398,
+    "prefill_client_tok_s": 1354.3318897469642,
+    "decode_client_tok_s": 104.26564683805597,
+    "server_timings": {
+     "prompt_n": 314896,
+     "prompt_ms": 170712.91316,
+     "prefill_tok_s": null,
+     "predicted_n": 18,
+     "predicted_ms": 158.311083,
+     "decode_tok_s": 113.70018863429796,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 204
+   },
+   {
+    "ttft_s": 229.6800185079992,
+    "t_last_s": 13991.112892024,
+    "total_s": 229.80903812199904,
+    "tokens": 13,
+    "token_source": "usage",
+    "prompt_tokens": 314830,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 314830,
+     "cache_n": 0,
+     "prompt_ms": 171026.879273,
+     "predicted_n": 13,
+     "predicted_ms": 129.450848,
+     "predicted_per_second": 100.42421661077105,
+     "draft_accepted_per_cycle": 0.8571428571428571
+    },
+    "content_chars": 46,
+    "wall_s": 229.81400229499923,
+    "t_send": 13761.298963157,
+    "ok": true,
+    "label": "run 2/2",
+    "vram_peak_total_bytes": 31845408768,
+    "vram_peak_total_gb": 31.845408768,
+    "vram_peak_cards_gb": {
+     "card1": 15.89229568,
+     "card2": 15.953113088
+    },
+    "power_avg_w": 302.53465346534654,
+    "power_min_w": 112.0,
+    "power_max_w": 422.0,
+    "energy_wh": 19.312972096056097,
+    "wh_per_1000tok": 1485.6132381581613,
+    "prefill_client_tok_s": 1370.7330835530877,
+    "decode_client_tok_s": 89.6121860135549,
+    "server_timings": {
+     "prompt_n": 314830,
+     "prompt_ms": 171026.879273,
+     "prefill_tok_s": null,
+     "predicted_n": 13,
+     "predicted_ms": 129.450848,
+     "decode_tok_s": 100.42421661077105,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 202
+   }
+  ]
+ },
+ "stats": {
+  "315000": {
+   "prefill": {
+    "n": 2,
+    "p50": 1362.532486650026,
+    "p95": 1369.9130238627815,
+    "mean": 1362.532486650026,
+    "min": 1354.3318897469642,
+    "max": 1370.7330835530877
+   },
+   "decode": {
+    "n": 2,
+    "p50": 96.93891642580544,
+    "p95": 103.53297379683092,
+    "mean": 96.93891642580544,
+    "min": 89.6121860135549,
+    "max": 104.26564683805597
+   },
+   "vram_gb": {
+    "n": 2,
+    "p50": 31.845408768,
+    "p95": 31.845408768,
+    "mean": 31.845408768,
+    "min": 31.845408768,
+    "max": 31.845408768
+   },
+   "wh1000": {
+    "n": 2,
+    "p50": 1270.9999857024504,
+    "p95": 1464.1519129125902,
+    "mean": 1270.9999857024504,
+    "min": 1056.3867332467398,
+    "max": 1485.6132381581613
+   },
+   "server": null
+  }
+ }
+}
