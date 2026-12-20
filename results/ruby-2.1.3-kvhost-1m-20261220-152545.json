@@ -1,0 +1,166 @@
+{
+ "tag": "ruby-2.1.3-kvhost-1m",
+ "version": "1.0.0",
+ "env": {
+  "timestamp": "2026-12-20T15:25:45+03:00",
+  "guide_repo": {
+   "path": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide",
+   "head": "b7cd821",
+   "branch": "gfx906-perf-test"
+  },
+  "strata_repo": {
+   "path": "/home/ivan/ai/Strata-qwen4",
+   "head": "f73230dbd",
+   "branch": "gfx906-perf-test"
+  },
+  "server_pid": "456427",
+  "server_cmdline": "/usr/bin/pasta --config-net -t 127.0.0.1/8080-8080:8080-8080 --dns-forward 169.254.1.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1000/netns/netns-d21c0fa5-a784-1024-59a9-fdde3d951c54 --map-guest-addr 169.254.1.2",
+  "rocm_version": null,
+  "rocm_smi_lib": "7.8.0",
+  "gpu": [
+   "00:02.0 VGA compatible controller [0300]: Intel Corporation Alder Lake-HX GT1 [UHD Graphics 770] [8086:4688] (rev 0c)",
+   "03:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)",
+   "09:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Vega 20 [Radeon Pro VII/Radeon Instinct MI50 32GB] [1002:66a1] (rev 06)"
+  ],
+  "power_cap_w": {
+   "hwmon": 0.19
+  }
+ },
+ "args": {
+  "base_url": "http://127.0.0.1:8080/v1",
+  "lengths": "980000",
+  "runs": 1,
+  "warmups": 0,
+  "max_tokens": 256,
+  "temperature": 0.0,
+  "model": null,
+  "tag": "ruby-2.1.3-kvhost-1m",
+  "outdir": "/home/ivan/projects/strata-qwen4-gfx906-ubuntu26-guide/results",
+  "margin": 64,
+  "ctx_limit": 0,
+  "seed": 20261219,
+  "sample_period": 1.0,
+  "timeout": 7200.0,
+  "container": "ruby-gfx906-1m",
+  "power_source": "auto",
+  "timings_probe": true,
+  "model_resolved": "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"
+ },
+ "calibration": {
+  "tokens_per_char": 0.168,
+  "intercept": 22.0
+ },
+ "results": {
+  "980000": [
+   {
+    "ok": true,
+    "label": "timings-probe",
+    "probe": true,
+    "prompt_tokens": 980107,
+    "cached_tokens": null,
+    "tokens": 13,
+    "finish_reason": "stop",
+    "ttft_s": 1820.9607239700017,
+    "total_s": 1820.9607245530024,
+    "server_timings": {
+     "prefill_tok_s": null,
+     "decode_tok_s": 65.39320969687334,
+     "prompt_ms": 1732433.238514,
+     "predicted_ms": 198.797399,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "power_avg_w": null,
+    "wh_per_1000tok": null,
+    "vram_peak_total_gb": null,
+    "prefill_client_tok_s": null,
+    "decode_client_tok_s": null
+   },
+   {
+    "ttft_s": 1812.1407243329995,
+    "t_last_s": 27405.227362214,
+    "total_s": 1812.3830905699979,
+    "tokens": 20,
+    "token_source": "usage",
+    "prompt_tokens": 980450,
+    "cached_tokens": null,
+    "finish_reason": "stop",
+    "timings": {
+     "prompt_n": 980450,
+     "cache_n": 0,
+     "prompt_ms": 1725780.5168980001,
+     "predicted_n": 20,
+     "predicted_ms": 242.764654,
+     "predicted_per_second": 82.38431612865685,
+     "draft_accepted_per_cycle": 1.5
+    },
+    "content_chars": 77,
+    "wall_s": 1812.3987318229993,
+    "t_send": 25592.828703022,
+    "ok": true,
+    "label": "run 1/1",
+    "vram_peak_total_bytes": 23565656064,
+    "vram_peak_total_gb": 23.565656064,
+    "vram_peak_cards_gb": {
+     "card1": 11.616104448,
+     "card2": 11.949551616
+    },
+    "power_avg_w": 176.14141414141415,
+    "power_min_w": 83.0,
+    "power_max_w": 403.0,
+    "energy_wh": 88.67735433650242,
+    "wh_per_1000tok": 4433.8677168251215,
+    "prefill_client_tok_s": 541.0451775818224,
+    "decode_client_tok_s": 73.66200936887948,
+    "server_timings": {
+     "prompt_n": 980450,
+     "prompt_ms": 1725780.5168980001,
+     "prefill_tok_s": null,
+     "predicted_n": 20,
+     "predicted_ms": 242.764654,
+     "decode_tok_s": 82.38431612865685,
+     "draft_n": null,
+     "draft_accepted": null
+    },
+    "telemetry_samples_in_window": 1584
+   }
+  ]
+ },
+ "stats": {
+  "980000": {
+   "prefill": {
+    "n": 1,
+    "p50": 541.0451775818224,
+    "p95": 541.0451775818224,
+    "mean": 541.0451775818224,
+    "min": 541.0451775818224,
+    "max": 541.0451775818224
+   },
+   "decode": {
+    "n": 1,
+    "p50": 73.66200936887948,
+    "p95": 73.66200936887948,
+    "mean": 73.66200936887948,
+    "min": 73.66200936887948,
+    "max": 73.66200936887948
+   },
+   "vram_gb": {
+    "n": 1,
+    "p50": 23.565656064,
+    "p95": 23.565656064,
+    "mean": 23.565656064,
+    "min": 23.565656064,
+    "max": 23.565656064
+   },
+   "wh1000": {
+    "n": 1,
+    "p50": 4433.8677168251215,
+    "p95": 4433.8677168251215,
+    "mean": 4433.8677168251215,
+    "min": 4433.8677168251215,
+    "max": 4433.8677168251215
+   },
+   "server": null
+  }
+ }
+}
