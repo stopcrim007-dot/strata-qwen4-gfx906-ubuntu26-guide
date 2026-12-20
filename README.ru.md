@@ -314,7 +314,19 @@ cp scripts/strata-vision-hip-wrapper.sh "$E/strata-vision-hip"
 chmod +x "$E/strata" "$E/strata-vision-hip"
 ```
 
-Обёртки минималистичны: заходят в Distrobox и запускают `strata.bin` / `strata-vision-hip.bin` с `LD_LIBRARY_PATH=/opt/rocm-6.0.2/lib`. **Все модельные флаги — в `config.json` карточки Strata Manager** (этап 7); обёртка их не инъектирует и не фильтрует. Движковая обёртка дополнительно экспортирует gfx906 runtime-тюнинг (`STRATA_MMVQ_WAVE_R=2`, `STRATA_PF_FUSED=1`, `STRATA_HIP_PROMPT_F16=1`, `STRATA_SH_STREAM=0`) — «рабочий стандарт» Замера №3 (см. `results/ARTICLE_BENCHMARKS.md`); каждая переменная переопределяется экспортом в environ без правки файла.
+Обёртки минималистичны: заходят в Distrobox и запускают `strata.bin` / `strata-vision-hip.bin` с `LD_LIBRARY_PATH=/opt/rocm-6.0.2/lib`. **Все модельные флаги — в `config.json` карточки Strata Manager** (этап 7); обёртка их не инъектирует и не фильтрует. Движковая обёртка дополнительно экспортирует gfx906 runtime-тюнинг — «рабочий стандарт» Замера №3 (см. [`results/ARTICLE_BENCHMARKS.md`](results/ARTICLE_BENCHMARKS.md)); каждая переменная переопределяется экспортом в environ без правки файла:
+
+| Переменная | Значение | Роль |
+| :--- | :--- | :--- |
+| `STRATA_MMVQ_WAVE_R` | `2` | Мультилейновая GEMV-верификация wave64-ядра (runtime-диспетчер добавлен патчем). R=2 — оптимум: R=4 не даёт прибавки Decode (атрибуция 3A/3B, draft-accept идентичен 69,2%) |
+| `STRATA_PF_FUSED` | `1` | Слитный путь prefill |
+| `STRATA_HIP_PROMPT_F16` | `1` | FP16-обработка промпта |
+| `STRATA_SH_STREAM` | `0` | Shared-memory stream выключен (оптимум при R=2) |
+| `STRATA_EXP_MODE` | не задана | Нативный layout gfx906 (режим 7); override в режим 8 понижал draft-accept MTP |
+| `STRATA_SPLIT_OWN` | не задана | Анти-паттерн #2461 при 100% резидентности в HBM2 |
+
+> [!WARNING]
+> **Не трогайте:** `STRATA_MMVQ_WAVE_R=4` (нет выигрыша в Decode), `STRATA_EXP_MODE=8` (падает draft-accept), `STRATA_SH_STREAM=1` (субоптимально при R=2), `STRATA_SPLIT_OWN=1` (анти-паттерн #2461).
 
 > [!WARNING]
 > Не переиспользуйте обёртку из старого гайда: она вырезает `--mtp` из аргументов (нативный MTP молча отключается) и инъектирует флаги DFlash2. CPU-энкодер `strata-vision` из старого стека здесь не нужен — зрение работает на GPU.
@@ -451,6 +463,10 @@ cat /sys/class/drm/card*/device/mem_info_vram_used
 cat /sys/class/drm/card*/device/mem_info_vram_total
 ```
 
+### Запуск с контекстом 256K (UD-Q3_K_XL)
+
+Стандартная карточка — Q4_K_XL @ 131K. Режим 256K поднимается на UD-Q3_K_XL (веса ~19,6 ГБ против ~24,7 ГБ): тот же пайплайн паков (этапы 4–5), но в папке квантования `UD-Q3_K_XL`; в конфиге карточки меняются только пути к модели и `--max-context 262144` (`--kv q4_0` и MTP-пак — без изменений). Ожидаемый расход HBM2: ~26,1 ГиБ. Замерено (Замер №4, «тихий движок»): prefill P50 1305,5 tok/s на 256K, decode 56,0 tok/s.
+
 ---
 
 ## Измеренная производительность
@@ -475,6 +491,64 @@ cat /sys/class/drm/card*/device/mem_info_vram_total
 | Контекст | 64K | **131 072** |
 
 MTP: 70,5% принятых draft-токенов на выборке из 183 токенов (сессия кодогенерации) — малая выборка, оценивайте как порядок величины.
+
+---
+
+## Два класса движков: Strata (А) vs Ruby 2.1.3 (Б)
+
+Все замеры, методика и артефакты: [`results/ARTICLE_BENCHMARKS.md`](results/ARTICLE_BENCHMARKS.md). Одинаковые веса, корпус (seed 20261219), harness и протокол «тихий движок».
+
+- **Класс А — `Strata`** (ROCm 6.0.2 + gfx906-патч, 100% весов в HBM2): рабочий стандарт продакшна — стабильность, серверная телеметрия (`timings`, draft-accept), задокументированный runtime-конфиг. Контекст **131K–256K**.
+- **Класс Б — `Ruby 2.1.3`** (ROCm 7.14 nightly gfx906, `g9-server`, новая голова MTP-1207 `mtp-Qwen4-35B-A3B-1207-Q8_0.gguf`): **2,1–2,2× decode** и **+22–72% prefill** на тех же весах; контекст **16K–1M** (до 1M с выгрузкой KV в DDR4). Цена: нет серверной телеметрии, ROCm nightly.
+
+| Метрика (P50) | Strata 16K | Ruby 16K | Δ | Strata 131K | Ruby 131K | Δ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Prefill, tok/s | 1215,7 | **2094,3** | +72,3% | 1454,7 | **1770,4** | +21,7% |
+| Decode, tok/s | 64,9 | **137,2** | +111,4% | 57,5 | **124,6** | +116,7% |
+| TTFT, с | 13,3 | **7,7** | −42% | 89,7 | **73,6** | −18% |
+| VRAM пик, ГБ | 28,49 | 29,43 | +0,94 | 28,50 | 31,50 | +3,00 |
+
+**Вывод.** Для продакшна **рабочим стандартом остаётся Strata** (стабильность, серверная телеметрия, задокументированный runtime-конфиг); **Ruby 2.1.3 — референс следующего шага gfx906-производительности**: быстрее decode/prefill и на порядок больше контекст, ценой телеметрии и ROCm вне релизного цикла.
+
+---
+
+## Опционально: Ruby 2.1.3 — альтернативный движок на ROCm 7.14
+
+Distrobox и сборка не нужны: образ `ghcr.io/g0ldd1/ruby-gfx906:2.1.3` содержит ядра gfx906 под ROCm 7.14 nightly. Порт 8080 эксклюзивен — сначала остановите карточку Strata (этап 9, правило 1).
+
+```bash
+# 1. Новая MTP-голова (с Замера №5) — положите её рядом с шардами модели:
+D="$HOME/ai/Strata-data/models/Qwen4-35B-A3B-UD-Q4_K_XL"
+curl -L --fail -C - -o "$D/mtp-Qwen4-35B-A3B-1207-Q8_0.gguf" \
+  "https://huggingface.co/Goldd1/Qwen4-35B-A3B-MTP-GGUF/resolve/main/mtp-Qwen4-35B-A3B-1207-Q8_0.gguf"
+# sha256: da9dd83a653cb3cc92aa60e8dee2feacc6ac3ea6204912f5480c2b093f8ae265 (~873 МиБ)
+
+# 2. Запуск (Q4_K_XL @ 131K — прямое сопоставление с карточкой Strata):
+podman run -d --name ruby-qwen4 \
+  --device=/dev/kfd --device=/dev/dri \
+  --group-add keep-groups --security-opt seccomp=unconfined \
+  -p 127.0.0.1:8080:8080 \
+  -v "$HOME/ai/Strata-data/models/Qwen4-35B-A3B-UD-Q4_K_XL:/models:ro" \
+  -e MODEL=Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
+  -e G9_SPLIT=1,0 \
+  -e CTX=131072 \
+  -e KV=q8_0 \
+  -e ARGS="--mtp-file /models/mtp-Qwen4-35B-A3B-1207-Q8_0.gguf" \
+  ghcr.io/g0ldd1/ruby-gfx906:2.1.3
+
+curl -s http://127.0.0.1:8080/v1/models
+```
+
+Потолки контекста на 2× MI50 (`G9_SPLIT=1,0`, KV q8_0, замерено):
+
+| Квант | Потолок ctx в HBM2 | Замеренный prefill |
+| :--- | ---: | ---: |
+| UD-Q4_K_XL | 325 632 | 1362,5 tok/s @ 315K |
+| UD-Q3_K_XL | 634 880 | 1806,5 tok/s @ 500K |
+| UD-Q3_K_XL + KV→DDR4 | 1 048 576 | 541,0 tok/s @ 980K |
+
+> [!WARNING]
+> **Вынос KV-кэша в системную RAM (контекст 1M) включается через `-e G9_KV_HOST=1`** — CLI-флаг `--kv-host` отклоняется парсером аргументов `g9-server` 2.1.3 (`unknown arg --kv-host`). Для 1M: смонтируйте `UD-Q3_K_XL`, добавьте `-e CTX=1048576 -e G9_KV_HOST=1`; расход host-RAM ~15,5 ГБ на слот (q8_0), prefill падает до ~541 tok/s (KV читается по PCIe).
 
 ---
 
@@ -503,6 +577,9 @@ MTP: 70,5% принятых draft-токенов на выборке из 183 т
 ├── LICENSE                          # MIT
 ├── patches/
 │   └── gfx906-qwen4-build.patch     # 5 патчей сборки Strata под gfx906 (этап 2)
+├── results/
+│   ├── ARTICLE_BENCHMARKS.md         # все замеры: Strata, Ruby 2.1.3, лестница контекста, 1M
+│   └── ruby-*.md / ruby-*.json       # артефакты замеров (P50/P95, VRAM, мощность)
 └── scripts/
     ├── strata-wrapper.sh            # обёртка движка (этап 6)
     ├── strata-vision-hip-wrapper.sh # обёртка vision-энкодера (этап 6)
