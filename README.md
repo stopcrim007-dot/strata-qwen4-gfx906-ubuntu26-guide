@@ -11,6 +11,8 @@
 
 A practical runbook for running the **Strata** stack (custom `gfx906` build) with the **Qwen4-35B-A3B (UD-Q4_K_XL)** model, a **native MTP drafter**, a **GPU vision encoder**, **Strata Manager**, **Hermes Agent** and **Hermes Desktop** on a dual AMD Radeon Instinct MI50 16 GB (`gfx906` / Vega 20, flashed BIOS, 190 W limit) rig under Ubuntu 26.04.
 
+**Two inference stacks are covered for this 2× MI50 rig:** ① **Strata** (ROCm 6.0.2, `gfx906` patch with wave64 `R=2`) — the production standard with server-side telemetry; ② **Ruby 2.1.3** (ROCm 7.14 + MTP-1207) — **137–148 tok/s** decode, up to **1M context** (KV-offload to RAM). Full engine comparison: [results/ARTICLE_BENCHMARKS.md](results/ARTICLE_BENCHMARKS.md).
+
 > [!IMPORTANT]
 > **Upstream Recognition:** This runbook is officially indexed in the **Strata Manager** documentation ([English](https://strata-manager.cosfoc.com/docs/community-gfx906.en) | [简体中文](https://strata-manager.cosfoc.com/docs/community-gfx906)) via [PR #279](https://github.com/hongfaqiu/strata-manager/pull/279). Benchmark telemetry (150 generation cycles) and documented runtime constraints directly contributed to upstream Qwen4 improvements in [PR #282](https://github.com/hongfaqiu/strata-manager/pull/282) (drafting controls) and [PR #283](https://github.com/hongfaqiu/strata-manager/pull/283) (IQ2/IQ3 quantization tiers).
 

@@ -11,6 +11,8 @@
 
 Практическое руководство по запуску стека **Strata** (собственная сборка под `gfx906`) с моделью **Qwen4-35B-A3B (UD-Q4_K_XL)**, **нативным MTP-драфтером**, **GPU-энкодером зрения**, **Strata Manager**, **Hermes Agent** и **Hermes Desktop** на связке из двух AMD Radeon Instinct MI50 16 ГБ (`gfx906` / Vega 20, перешитый BIOS, лимит 190 Вт) под управлением Ubuntu 26.04.
 
+**Покрыты два инференс-стека для этой связки 2× MI50:** ① **Strata** (ROCm 6.0.2, `gfx906`-патч с wave64 `R=2`) — продакшн-стандарт с серверной телеметрией; ② **Ruby 2.1.3** (ROCm 7.14 + MTP-1207) — **137–148 tok/s** decode, до **1M контекста** (KV-оффлоад в RAM). Полное сравнение движков: [results/ARTICLE_BENCHMARKS.md](results/ARTICLE_BENCHMARKS.md).
+
 > [!IMPORTANT]
 > **Признание в апстриме:** Это руководство включено в официальную документацию **Strata Manager** ([English](https://strata-manager.cosfoc.com/docs/community-gfx906.en) | [简体中文](https://strata-manager.cosfoc.com/docs/community-gfx906)) в рамках [PR #279](https://github.com/hongfaqiu/strata-manager/pull/279). Замеры телеметрии (150 циклов генерации) и описанные ограничения рантайма легли в основу последующих улучшений поддержки Qwen4 в кодовой базе проекта: [PR #282](https://github.com/hongfaqiu/strata-manager/pull/282) (распознавание Qwen4 в настройках drafting) и [PR #283](https://github.com/hongfaqiu/strata-manager/pull/283) (добавление квантований IQ2/IQ3 в каталог).
 
