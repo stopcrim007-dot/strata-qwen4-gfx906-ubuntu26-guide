@@ -1,5 +1,7 @@
 **English** | [Русский](README.ru.md)
 
+![STRATA & RUBY · QWEN4-35B-A3B](docs/assets/banner.svg)
+
 # Local AI Station on 2× AMD Radeon Instinct MI50 16 GB (`gfx906`, flashed BIOS) + Ubuntu 26.04: Qwen4-35B-A3B, Native MTP, GPU Vision
 
 [![Featured in Strata Manager Docs](https://img.shields.io/badge/Featured_in-Strata_Manager_Docs-1f6feb.svg)](https://strata-manager.cosfoc.com/docs/community-gfx906.en)

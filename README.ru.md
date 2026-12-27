@@ -1,5 +1,7 @@
 [English](README.md) | **Русский**
 
+![STRATA & RUBY · QWEN4-35B-A3B](docs/assets/banner.svg)
+
 # Локальная ИИ-станция на 2× AMD Radeon Instinct MI50 16 ГБ (`gfx906`, перешитый BIOS) + Ubuntu 26.04: Qwen4-35B-A3B, нативный MTP, GPU-зрение
 
 [![Featured in Strata Manager Docs](https://img.shields.io/badge/Featured_in-Strata_Manager_Docs-1f6feb.svg)](https://strata-manager.cosfoc.com/docs/community-gfx906.en)
