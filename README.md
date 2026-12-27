@@ -590,11 +590,6 @@ curl -s http://127.0.0.1:8080/v1/models
 > [!WARNING]
 > **KV offload to system RAM (1M context) is enabled via `-e G9_KV_HOST=1`** — the CLI flag `--kv-host` is rejected by the `g9-server` 2.1.3 argument parser (`unknown arg --kv-host`). For a 1M run: mount `UD-Q3_K_XL` and add `-e CTX=1048576 -e G9_KV_HOST=1`; host-RAM cost ~15.5 GB per slot (q8_0), prefill drops to ~541 tok/s (the KV cache is read over PCIe).
 
-## License
-
-MIT — see [LICENSE](LICENSE).
----
-
 ## Aurora · Dev & R&D Ecosystem
 
 Part of an integrated open-source stack for local LLM inference, hardware telemetry, and resilient self-hosted infrastructure by [@stopcrim007-dot](https://github.com/stopcrim007-dot):
@@ -607,3 +602,7 @@ Part of an integrated open-source stack for local LLM inference, hardware teleme
 - **[auto-vps-vpn](https://github.com/stopcrim007-dot/auto-vps-vpn)** — One-command dual-stack `VLESS+REALITY` + `Hysteria 2` deployment CLI with Cloudflare Tunnel failover.
 
 **Live Station Telemetry & R&D Inquiries:** [@aurora_devbot](https://t.me/aurora_devbot) · `info@radarlot.ru`
+
+## License
+
+MIT — see [LICENSE](LICENSE).

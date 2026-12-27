@@ -588,11 +588,6 @@ curl -s http://127.0.0.1:8080/v1/models
 > [!WARNING]
 > **Вынос KV-кэша в системную RAM (контекст 1M) включается через `-e G9_KV_HOST=1`** — CLI-флаг `--kv-host` отклоняется парсером аргументов `g9-server` 2.1.3 (`unknown arg --kv-host`). Для 1M: смонтируйте `UD-Q3_K_XL` и добавьте `-e CTX=1048576 -e G9_KV_HOST=1`; расход host-RAM ~15,5 ГБ на слот (q8_0), prefill падает до ~541 tok/s (KV читается по PCIe).
 
-## Лицензия
-
-MIT — см. [LICENSE](LICENSE).
----
-
 ## Экосистема Aurora · Dev & R&D
 
 Проект входит в единый стек инструментов для локального инференса LLM, телеметрии оборудования и отказоустойчивой инфраструктуры от [@stopcrim007-dot](https://github.com/stopcrim007-dot):
@@ -605,3 +600,7 @@ MIT — см. [LICENSE](LICENSE).
 - **[auto-vps-vpn](https://github.com/stopcrim007-dot/auto-vps-vpn)** — CLI-утилита развёртывания dual-stack шлюза (`VLESS+REALITY` + `Hysteria 2`) с резервированием через Cloudflare Tunnel.
 
 **Живая телеметрия станции и запросы на R&D:** [@aurora_devbot](https://t.me/aurora_devbot) · `info@radarlot.ru`
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).
